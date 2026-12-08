@@ -1,0 +1,1603 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedOS — Universal Family UHID &amp; Multi-Tenant Hospital SaaS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="72962d6deac7bd8d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#0F766E',
+        'brand-teal-hover': '#0D635C',
+        'brand-teal-soft': '#F0FDFA',
+        'canvas-slate': '#F8FAFC',
+        'border-crisp': '#E2E8F0',
+        'ink-primary': '#0F172A',
+        'ink-secondary': '#475569',
+        'ink-muted': '#64748B',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEF2F2',
+        'on-danger-container': '#991B1B',
+        'info': '#0284C7',
+        'on-info': '#131313',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#075985',
+        'light-primary': '#0F766E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#115E59',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-tertiary': '#0369A1',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#0C4A6E',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F5F9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#F1F5F9',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#334155',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-tertiary': '#38BDF8',
+        'dark-on-tertiary': '#082F49',
+        'dark-tertiary-container': '#075985',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#1E293B',
+        'dark-surface-dim': '#0F172A',
+        'dark-surface-bright': '#334155',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#273549',
+        'dark-surface-container-high': '#334155',
+        'dark-surface-container-highest': '#475569',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-variant': '#334155',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-size: 18px;
+    }
+    :root {
+      --wl-primary: #0F766E;
+    }
+    .wl-accent-bg { background-color: var(--wl-primary); }
+    .wl-accent-text { color: var(--wl-primary); }
+    .wl-accent-border { border-color: var(--wl-primary); }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-canvas-slate text-ink-primary font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- LEFT RBAC-AWARE NAVIGATION SIDEBAR -->
+    <aside id="app-sidebar" class="w-full lg:w-64 shrink-0 bg-light-surface border-b lg:border-b-0 lg:border-r border-border-crisp flex flex-col min-h-0 lg:min-h-screen">
+      <div class="p-4 border-b border-border-crisp flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md">M</div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-ink-primary leading-none">MedOS Cloud</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted mt-1">Family UHID Hub</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-brand-teal-soft text-light-primary font-mono text-mono-sm">LIVE</span>
+        </div>
+
+        <!-- Role Simulator Switcher -->
+        <div class="bg-canvas-slate border border-border-crisp rounded p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label for="role-switcher" data-design-text-token="label-sm" class="font-label text-label-sm text-ink-secondary uppercase tracking-wider">Simulate RBAC Role</label>
+            <span id="rbac-count-pill" class="font-mono text-mono-sm text-light-primary">9/10</span>
+          </div>
+          <select id="role-switcher" class="w-full rounded border border-border-crisp bg-light-surface text-ink-primary font-label text-label-lg py-1.5 px-2 focus:border-light-primary focus:ring-light-primary">
+            <option value="hospital_admin" selected>Hospital Admin (Owner)</option>
+            <option value="saas_super_admin">SaaS Super Admin</option>
+            <option value="saas_support">SaaS Support Agent (Scoped)</option>
+            <option value="doctor">Doctor (Dr. Rajesh Sharma)</option>
+            <option value="receptionist">Receptionist (Front Desk)</option>
+            <option value="nurse">Nurse (IPD Ward)</option>
+            <option value="pharmacist">Pharmacist (POS)</option>
+            <option value="lab_tech">Lab &amp; Radiology Tech</option>
+          </select>
+          <p id="rbac-role-hint" class="font-body text-body-sm text-ink-muted">Full hospital command, billing &amp; P&amp;L.</p>
+        </div>
+      </div>
+
+      <!-- Dynamic Module Navigation (Clean labels without numbers) -->
+      <nav aria-label="Workspace Modules" class="p-3 flex-1 flex flex-col gap-1 overflow-y-auto">
+        <p data-design-text-token="label-sm" class="px-2 py-1 font-label text-label-sm text-ink-muted uppercase tracking-wider">Workspaces</p>
+
+        <button type="button" data-module-btn="1" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">admin_panel_settings</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">SaaS Super Admin</span>
+        </button>
+
+        <button type="button" data-module-btn="2" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change bg-brand-teal-soft text-light-primary">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Admin &amp; Billing</span>
+        </button>
+
+        <button type="button" data-module-btn="3" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">how_to_reg</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Reception &amp; Queue</span>
+        </button>
+
+        <button type="button" data-module-btn="4" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">stethoscope</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Doctor Console</span>
+        </button>
+
+        <button type="button" data-module-btn="5" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">medication</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Pharmacy POS</span>
+        </button>
+
+        <button type="button" data-module-btn="6" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">biotech</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Lab &amp; Radiology</span>
+        </button>
+
+        <button type="button" data-module-btn="7" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">bed</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">IPD Ward &amp; Vault</span>
+        </button>
+
+        <button type="button" data-module-btn="8" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">monitoring</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Expenses &amp; P&amp;L</span>
+        </button>
+
+        <button type="button" data-module-btn="9" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">tune</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Settings &amp; Migration</span>
+        </button>
+
+        <button type="button" data-module-btn="10" class="nav-mod-btn w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors duration-state-change text-ink-secondary hover:bg-light-surface-container">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">smartphone</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Patient Mobile</span>
+        </button>
+
+        <!-- Hidden Modules Notice -->
+        <div id="rbac-masked-box" class="mt-3 p-2.5 rounded bg-warning-container border border-border-crisp hidden">
+          <div class="flex items-center gap-1.5 text-on-warning-container mb-1">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">RBAC Masked Modules</span>
+          </div>
+          <p id="rbac-masked-list" class="font-body text-body-sm text-on-warning-container"></p>
+        </div>
+      </nav>
+
+      <!-- Active Linked Family Session Pill -->
+      <div class="p-3 border-t border-border-crisp bg-canvas-slate flex flex-col gap-1">
+        <span class="font-label text-label-sm text-ink-muted uppercase">Active Session UHID</span>
+        <p id="sidebar-active-patient" class="font-label text-label-lg text-ink-primary">Lakshmi Devi (72F)</p>
+        <p id="sidebar-active-uhid" class="font-mono text-mono-sm text-light-primary">MED-2026-00102 · Mother</p>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- DYNAMIC WHITE-LABEL HEADER WITH UNIVERSAL FAMILY LOOKUP BAR -->
+      <header class="sticky top-0 z-30 bg-light-surface border-b border-border-crisp px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb8cRJ-NxBGpcKXQInbwxYgAGd7WFzc3NdPN8sjLosGsZ_5SRSOIunYOimp-YQsNfcIEzDTNF5g4-NpnTv0BSwo8-vG0vWZHxwO2Ok_918eHin0BEE8bu3JJA_aJCTOUhFdajxSvcDc9tED0SpzeOmGmTmEMorxUm3YrLlR9D9j4UlMha0oGpNFpSi9Qz8QYxc0xcfZd_X6VPpx8NUd6OHTxYkfQxGWbQaYt7tqpz02BT09Ex5s3I" alt="CityCare Multispecialty Hospital logo" class="w-10 h-10 rounded object-cover border border-border-crisp" data-stitch-original-src="90a6847f1f9bb2e3===../../images/citycare_logo.jpg">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="header-hospital-name" data-design-text-token="title-md" class="font-title text-title-md text-ink-primary">CityCare Multispecialty Hospital</h1>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container border border-border-crisp font-mono text-mono-sm text-ink-secondary">GSTIN: 29AABCC4821M1Z5</span>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container border border-border-crisp font-mono text-mono-sm text-ink-secondary">DL: KA-BLR-2024-88412</span>
+            </div>
+            <p id="header-subdomain" class="font-mono text-mono-sm text-ink-muted">citycare.medos.in · Universal Family UHID Enabled</p>
+          </div>
+        </div>
+
+        <!-- Universal Mobile / UHID Family Lookup Bar -->
+        <div class="relative flex-1 max-w-lg min-w-[260px]">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-light-primary" aria-hidden="true">family_restroom</span>
+          <input id="family-lookup-input" type="search" value="+91 98765 43210" placeholder="Enter Mobile (+91 98765 43210) or UHID for Family Lookup..." class="w-full pl-9 pr-24 py-2 rounded border border-border-crisp bg-canvas-slate text-body-md text-ink-primary font-mono text-mono-sm placeholder:text-ink-muted focus:bg-light-surface focus:border-light-primary focus:ring-light-primary">
+          <button type="button" onclick="toggleFamilyPopover()" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-brand-teal-soft text-light-primary font-label text-label-sm">
+            3 Linked
+          </button>
+
+          <!-- Family Member Selector Popover -->
+          <div id="family-lookup-popover" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-light-surface border border-border-crisp rounded-lg shadow-lg z-50 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b border-border-crisp pb-2">
+              <span class="font-label text-label-sm text-ink-secondary uppercase">Family Members for +91 98765 43210</span>
+              <button type="button" onclick="toggleFamilyPopover()" class="font-label text-label-sm text-ink-muted">Close</button>
+            </div>
+            <button type="button" onclick="selectFamilyMember(&#39;Ramesh Kumar&#39;, &#39;45M&#39;, &#39;Self&#39;, &#39;MED-2026-00101&#39;)" class="w-full text-left px-3 py-2 rounded hover:bg-brand-teal-soft border border-border-crisp flex items-center justify-between">
+              <div>
+                <p class="font-label text-label-lg text-ink-primary">Ramesh Kumar <span class="font-body text-body-sm text-ink-muted">(45M · Self)</span></p>
+                <p class="font-mono text-mono-sm text-light-primary">MED-2026-00101</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container font-label text-label-sm">Select</span>
+            </button>
+            <button type="button" onclick="selectFamilyMember(&#39;Lakshmi Devi&#39;, &#39;72F&#39;, &#39;Mother&#39;, &#39;MED-2026-00102&#39;)" class="w-full text-left px-3 py-2 rounded bg-brand-teal-soft border border-light-primary flex items-center justify-between">
+              <div>
+                <p class="font-label text-label-lg text-ink-primary">Lakshmi Devi <span class="font-body text-body-sm text-ink-muted">(72F · Mother)</span></p>
+                <p class="font-mono text-mono-sm text-light-primary">MED-2026-00102</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Active · ICU-04</span>
+            </button>
+            <button type="button" onclick="selectFamilyMember(&#39;Aarav Kumar&#39;, &#39;8M&#39;, &#39;Son&#39;, &#39;MED-2026-00103&#39;)" class="w-full text-left px-3 py-2 rounded hover:bg-brand-teal-soft border border-border-crisp flex items-center justify-between">
+              <div>
+                <p class="font-label text-label-lg text-ink-primary">Aarav Kumar <span class="font-body text-body-sm text-ink-muted">(8M · Son)</span></p>
+                <p class="font-mono text-mono-sm text-light-primary">MED-2026-00103</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container font-label text-label-sm">Select</span>
+            </button>
+            <button type="button" onclick="switchModule(3); toggleFamilyPopover(); showToast(&#39;Ready to link a new family member to +91 98765 43210&#39;)" class="w-full py-2 rounded border border-dashed border-light-primary text-light-primary font-label text-label-sm hover:bg-brand-teal-soft">
+              + Add New Family Member to +91 98765 43210
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Role Badge & ABHA Security Pill -->
+        <div class="flex items-center gap-2">
+          <span id="header-role-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-teal-soft text-light-primary border border-border-crisp font-label text-label-sm">
+            <span class="material-symbols-outlined" style="font-size: 15px;" aria-hidden="true">verified_user</span>
+            <span>Role: Hospital Admin</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined" style="font-size: 15px;" aria-hidden="true">shield_lock</span>
+            <span>ABHA Vault</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- TOAST BANNER -->
+      <div id="app-toast" class="hidden fixed bottom-5 right-5 z-50 bg-ink-primary text-light-on-primary px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+        <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">check_circle</span>
+        <span id="app-toast-msg" class="font-body text-body-md">Action completed.</span>
+      </div>
+
+      <!-- WORKSPACE CONTENT AREA -->
+      <main class="flex-1 p-4 lg:p-6 flex flex-col gap-6">
+
+        <!-- ========================================================= -->
+        <!-- MODULE 1: SAAS SUPER ADMIN & SUPPORT OPERATIONS PORTAL    -->
+        <!-- ========================================================= -->
+        <section id="module-1" class="workspace-panel hidden flex flex-col gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">SaaS Super Admin &amp; Support Operations</h2>
+              <p class="font-body text-body-md text-ink-secondary">Multi-tenant entity onboarding (Hospitals, Clinics, Pharmacies, Labs), MRR &amp; zero-PII scoped support.</p>
+            </div>
+            <button type="button" onclick="toggleDrawer(&#39;onboarding-drawer&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-teal-hover font-label text-label-lg">
+              <span class="material-symbols-outlined" aria-hidden="true">domain_add</span>
+              <span>Onboard / Upgrade Entity</span>
+            </button>
+          </div>
+
+          <!-- 5-Card Platform KPI Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-stretch">
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Active Hospitals</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">48</p>
+              <p class="font-body text-body-sm text-on-success-container mt-1">Multispecialty IPD+OPD</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Active Clinics</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">112</p>
+              <p class="font-body text-body-sm text-ink-muted mt-1">Solo &amp; Polyclinics</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Pharmacies &amp; Labs</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">85</p>
+              <p class="font-body text-body-sm text-ink-muted mt-1">Standalone POS / LIS</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Global UHIDs</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">2,45,890</p>
+              <p class="font-body text-body-sm text-light-primary mt-1">Family-linked graph</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Monthly SaaS MRR</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">₹8,95,000</p>
+              <p class="font-body text-body-sm text-on-success-container mt-1">+18.4% QoQ Growth</p>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- SaaS Support & Dev Team Manager -->
+            <div class="xl:col-span-7 bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-headline text-headline-md text-ink-primary">SaaS Support &amp; Dev Team Queue</h3>
+                  <p class="font-body text-body-sm text-ink-secondary">Scoped config-only access. Clinical Notes &amp; Hospital Expenses strictly masked.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Zero-PII Scoped Access</span>
+              </div>
+
+              <div class="p-3 rounded bg-canvas-slate border border-border-crisp grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Engineer Name</label>
+                  <input id="new-eng-name" type="text" value="Rohan Deshmukh" class="w-full rounded border border-border-crisp bg-light-surface text-body-sm px-2.5 py-1.5">
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Scoped Permission</label>
+                  <select id="new-eng-scope" class="w-full rounded border border-border-crisp bg-light-surface text-body-sm px-2.5 py-1.5">
+                    <option>Onboarding &amp; Printer Config</option>
+                    <option>CSV Migration &amp; Subdomain SSL</option>
+                  </select>
+                </div>
+                <button type="button" onclick="addSupportEngineer()" class="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-teal-hover">
+                  + Add Support Engineer
+                </button>
+              </div>
+
+              <div class="overflow-x-auto border border-border-crisp rounded-lg">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                      <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">Ticket</th>
+                      <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">Entity &amp; Request</th>
+                      <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">Assigned</th>
+                      <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">Scope</th>
+                    </tr>
+                  </thead>
+                  <tbody id="support-ticket-body" class="divide-y divide-border-crisp">
+                    <tr>
+                      <td class="px-3 py-3 font-mono text-mono-sm text-light-primary">#409</td>
+                      <td class="px-3 py-3"><p class="font-label text-label-lg">CityCare Logo &amp; 80mm Printer</p><p class="font-body text-body-sm text-ink-muted">Thermal POS header alignment</p></td>
+                      <td class="px-3 py-3 text-body-sm">Ananya K.</td>
+                      <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Config Only · PII Locked</span></td>
+                    </tr>
+                    <tr>
+                      <td class="px-3 py-3 font-mono text-mono-sm text-light-primary">#414</td>
+                      <td class="px-3 py-3"><p class="font-label text-label-lg">Apex Clinic -&gt; Hospital Upgrade</p><p class="font-body text-body-sm text-ink-muted">Enable IPD Ward &amp; TPA Billing</p></td>
+                      <td class="px-3 py-3 text-body-sm">Karthik M.</td>
+                      <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Modules Only · P&amp;L Locked</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Dynamic Entity Onboarding & Upgrade Drawer -->
+            <div id="onboarding-drawer" class="xl:col-span-5 bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-3.5">
+              <div class="flex items-center justify-between border-b border-border-crisp pb-2.5">
+                <h3 class="font-headline text-headline-md text-ink-primary">Dynamic Entity Onboarding</h3>
+                <span class="px-2 py-0.5 rounded-full bg-brand-teal-soft text-light-primary font-label text-label-sm">White-Label</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Entity Type</label>
+                  <select class="w-full rounded border border-border-crisp text-body-sm px-3 py-1.5">
+                    <option selected>Multispecialty Hospital (All 10 Modules)</option>
+                    <option>Solo Clinic (OPD + EMR + WhatsApp)</option>
+                    <option>Standalone Pharmacy (POS + FEFO + GST)</option>
+                    <option>Standalone Lab (LIS + Vault Sync)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Organization Name</label>
+                  <input id="wl-hosp-name" type="text" value="CityCare Multispecialty Hospital" oninput="updateWlPreview()" class="w-full rounded border border-border-crisp text-body-sm px-3 py-1.5">
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Custom Subdomain</label>
+                  <input id="wl-subdomain" type="text" value="citycare.medos.in" oninput="updateWlPreview()" class="w-full rounded border border-border-crisp font-mono text-mono-sm px-3 py-1.5">
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">GSTIN</label>
+                  <input type="text" value="29AABCC4821M1Z5" class="w-full rounded border border-border-crisp font-mono text-mono-sm px-3 py-1.5">
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Drug License #</label>
+                  <input type="text" value="KA-BLR-2024-88412" class="w-full rounded border border-border-crisp font-mono text-mono-sm px-3 py-1.5">
+                </div>
+                <div class="flex items-center gap-3">
+                  <div>
+                    <label class="block font-label text-label-sm text-ink-secondary mb-1">Brand Color</label>
+                    <input type="color" value="#0F766E" oninput="updateWlColor(this.value)" class="w-10 h-8 rounded border border-border-crisp cursor-pointer">
+                  </div>
+                  <div class="flex-1">
+                    <label class="block font-label text-label-sm text-ink-secondary mb-1">Logo / Stamp</label>
+                    <span class="block text-center py-1 px-2 rounded border border-dashed border-border-crisp font-label text-label-sm text-ink-muted">Uploaded ✓</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 text-body-sm"><input type="checkbox" checked class="rounded text-light-primary"> Family UHID Hub</label>
+                <label class="flex items-center gap-2 text-body-sm"><input type="checkbox" checked class="rounded text-light-primary"> 1-Hr Queue Alerts</label>
+                <label class="flex items-center gap-2 text-body-sm"><input type="checkbox" checked class="rounded text-light-primary"> AI Paper-OCR</label>
+                <label class="flex items-center gap-2 text-body-sm"><input type="checkbox" checked class="rounded text-light-primary"> IPD &amp; TPA Billing</label>
+              </div>
+
+              <button type="button" onclick="showToast(&#39;Entity provisioned on citycare.medos.in with Family UHID Hub!&#39;)" class="w-full py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-teal-hover">
+                Provision White-Label Entity
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 2: HOSPITAL ADMIN & MULTI-STAGE BILLING ENGINE     -->
+        <!-- ========================================================= -->
+        <section id="module-2" class="workspace-panel flex flex-col gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Hospital Admin &amp; Multi-Stage Billing Engine</h2>
+              <p class="font-body text-body-md text-ink-secondary">OPD receipts, consolidated IPD final GST billing, and TPA claim settlements.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="switchModule(9)" class="px-3 py-1.5 rounded bg-light-surface border border-border-crisp font-label text-label-lg text-ink-primary hover:bg-light-surface-container">+ Create Sub-Admin</button>
+              <button type="button" onclick="switchModule(8)" class="px-3 py-1.5 rounded bg-brand-teal-soft border border-border-crisp font-label text-label-lg text-light-primary hover:bg-light-primary-container">View Expenses &amp; P&amp;L</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Today&#39;s Total Revenue</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">₹2,48,650</p>
+              <p class="font-body text-body-sm text-ink-muted mt-1 text-balance">OPD ₹42.5k · IPD ₹1.68L · Pharm ₹38.1k</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Bed Occupancy</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">73.5% <span class="font-body text-body-sm text-ink-muted">(34/46)</span></p>
+              <p class="font-body text-body-sm text-on-success-container mt-1">ICU: 8/10 · Private: 12/14</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Active Staff On Duty</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">84</p>
+              <p class="font-body text-body-sm text-ink-muted mt-1">18 Doctors · 42 Nurses · 24 Staff</p>
+            </article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full">
+              <p class="font-label text-label-sm text-ink-secondary uppercase">Pending TPA Claims</p>
+              <p class="font-mono text-headline-lg text-ink-primary tabular-nums mt-1">₹4,18,000</p>
+              <p class="font-body text-body-sm text-on-warning-container mt-1">6 claims in pre-auth review</p>
+            </article>
+          </div>
+
+          <div class="bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-5">
+            <div role="tablist" aria-label="Billing stages" class="flex flex-wrap items-center gap-2 border-b border-border-crisp pb-3">
+              <button type="button" data-bill-tab="opd" onclick="switchBillTab(&#39;opd&#39;)" class="bill-tab-btn px-4 py-2 rounded font-label text-label-lg text-ink-secondary hover:bg-light-surface-container">OPD Receipts (18)</button>
+              <button type="button" data-bill-tab="ipd" onclick="switchBillTab(&#39;ipd&#39;)" class="bill-tab-btn px-4 py-2 rounded font-label text-label-lg bg-light-primary text-light-on-primary">IPD Consolidated Final Bill</button>
+              <button type="button" data-bill-tab="tpa" onclick="switchBillTab(&#39;tpa&#39;)" class="bill-tab-btn px-4 py-2 rounded font-label text-label-lg text-ink-secondary hover:bg-light-surface-container">Insurance / TPA Claims (6)</button>
+            </div>
+
+            <!-- OPD RECEIPTS -->
+            <div id="bill-panel-opd" class="bill-panel hidden overflow-x-auto border border-border-crisp rounded-lg">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Receipt #</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Family Member &amp; UHID</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Doctor</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Status</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary text-right">Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-crisp">
+                  <tr>
+                    <td class="px-4 py-3 font-mono text-mono-sm text-light-primary">OPD-2026-8818</td>
+                    <td class="px-4 py-3"><span class="font-label text-label-lg">Ramesh Kumar (45M)</span> · <span class="font-mono text-mono-sm text-ink-muted">MED-2026-00101</span></td>
+                    <td class="px-4 py-3 text-body-sm">Dr. Rajesh Sharma</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">UPI Paid</span></td>
+                    <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums">₹500.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- IPD CONSOLIDATED FINAL BILL (Lakshmi Devi) -->
+            <div id="bill-panel-ipd" class="bill-panel grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div class="xl:col-span-8 flex flex-col gap-4">
+                <div class="p-3.5 rounded-lg bg-brand-teal-soft border border-border-crisp flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-ink-primary">Lakshmi Devi (72F · Mother) · <span class="font-mono text-mono-md text-light-primary">UHID: MED-2026-00102</span></p>
+                    <p class="font-body text-body-sm text-ink-secondary">Family Phone: +91 98765 43210 · Bed: <span class="font-mono font-semibold">ICU-04</span> · Dr. Rajesh Sharma</p>
+                  </div>
+                  <span class="px-3 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Star Health TPA (#SH-9921)</span>
+                </div>
+
+                <div class="overflow-x-auto border border-border-crisp rounded-lg">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                        <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Department &amp; Particulars</th>
+                        <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Qty / Days</th>
+                        <th class="px-4 py-3 font-label text-label-sm text-ink-secondary text-right">Rate (₹)</th>
+                        <th class="px-4 py-3 font-label text-label-sm text-ink-secondary text-right">Total (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border-crisp">
+                      <tr>
+                        <td class="px-4 py-3"><p class="font-label text-label-lg">Room / ICU Rent</p><p class="font-body text-body-sm text-ink-muted">Bed ICU-04 · Ventilator &amp; Nursing</p></td>
+                        <td class="px-4 py-3 font-mono text-mono-sm">4 Days</td>
+                        <td class="px-4 py-3 font-mono text-mono-sm text-right tabular-nums">₹6,500.00</td>
+                        <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums font-semibold">₹26,000.00</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-3"><p class="font-label text-label-lg">Doctor Rounds &amp; ICU Consult</p><p class="font-body text-body-sm text-ink-muted">Dr. Rajesh Sharma + Critical Care</p></td>
+                        <td class="px-4 py-3 font-mono text-mono-sm">4 Visits</td>
+                        <td class="px-4 py-3 font-mono text-mono-sm text-right tabular-nums">₹3,000.00</td>
+                        <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums font-semibold">₹12,000.00</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-3"><p class="font-label text-label-lg">Pharmacy IPD Orders (Auto-Synced)</p><p class="font-body text-body-sm text-ink-muted">IV Meropenem, Nebulizers + GST</p></td>
+                        <td class="px-4 py-3 font-mono text-mono-sm">14 Items</td>
+                        <td class="px-4 py-3 font-mono text-mono-sm text-right">—</td>
+                        <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums font-semibold">₹14,850.00</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-3"><p class="font-label text-label-lg">Lab &amp; Radiology Tests</p><p class="font-body text-body-sm text-ink-muted">CBC, CRP, ABG, Chest X-Ray PA</p></td>
+                        <td class="px-4 py-3 font-mono text-mono-sm">4 Tests</td>
+                        <td class="px-4 py-3 font-mono text-mono-sm text-right">—</td>
+                        <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums font-semibold">₹8,400.00</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-3"><p class="font-label text-label-lg">Procedures &amp; Consumables</p><p class="font-body text-body-sm text-ink-muted">Central Line, Oxygen, PPE</p></td>
+                        <td class="px-4 py-3 font-mono text-mono-sm">1 Lot</td>
+                        <td class="px-4 py-3 font-mono text-mono-sm text-right tabular-nums">₹18,000.00</td>
+                        <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums font-semibold">₹18,000.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="xl:col-span-4 bg-canvas-slate border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+                <h3 class="font-headline text-headline-md text-ink-primary border-b border-border-crisp pb-2">Final Bill Settlement</h3>
+                <div class="flex flex-col gap-2 text-body-sm">
+                  <div class="flex justify-between"><span class="text-ink-secondary">Gross Total</span><span class="font-mono tabular-nums">₹79,250.00</span></div>
+                  <div class="flex justify-between"><span class="text-ink-secondary">CGST (2.5% Taxable)</span><span class="font-mono tabular-nums">₹1,980.00</span></div>
+                  <div class="flex justify-between"><span class="text-ink-secondary">SGST (2.5% Taxable)</span><span class="font-mono tabular-nums">₹1,980.00</span></div>
+                  <div class="flex justify-between text-on-success-container"><span class="font-medium">Insurance / TPA Approved</span><span class="font-mono tabular-nums">-₹40,000.00</span></div>
+                  <div class="flex justify-between text-on-info-container"><span class="font-medium">Advance Paid</span><span class="font-mono tabular-nums">-₹28,960.00</span></div>
+                </div>
+                <div class="border-t border-border-crisp pt-3 flex items-center justify-between">
+                  <span class="font-title text-title-md text-ink-primary">Net Payable</span>
+                  <span class="font-mono text-headline-lg text-light-primary tabular-nums">₹14,250</span>
+                </div>
+                <div class="bg-light-surface border border-border-crisp rounded p-3 flex flex-col gap-2">
+                  <p class="font-label text-label-sm text-ink-secondary uppercase">Split Payment (UPI / Cash / Card)</p>
+                  <div class="grid grid-cols-3 gap-2">
+                    <input type="text" value="8,000" aria-label="UPI" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                    <input type="text" value="2,250" aria-label="Cash" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                    <input type="text" value="4,000" aria-label="Card" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                  </div>
+                </div>
+                <button type="button" onclick="showToast(&#39;Final GST Discharge Bill settled (₹14,250) for Lakshmi Devi!&#39;)" class="w-full py-2.5 px-4 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-teal-hover flex items-center justify-center gap-2">
+                  <span class="material-symbols-outlined" aria-hidden="true">print</span>
+                  <span>Settle &amp; Print Final GST Discharge Bill</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- TPA CLAIMS -->
+            <div id="bill-panel-tpa" class="bill-panel hidden overflow-x-auto border border-border-crisp rounded-lg">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Claim ID</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Patient</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">TPA Provider</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary">Status</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-ink-secondary text-right">Approved (₹)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-crisp">
+                  <tr>
+                    <td class="px-4 py-3 font-mono text-mono-sm">SH-9921</td>
+                    <td class="px-4 py-3 font-label text-label-lg">Lakshmi Devi (ICU-04)</td>
+                    <td class="px-4 py-3 text-body-sm">Star Health &amp; Allied</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Approved</span></td>
+                    <td class="px-4 py-3 font-mono text-mono-md text-right tabular-nums">₹40,000.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 3: RECEPTION, FAMILY LOOKUP & 1-HOUR QUEUE CENTER  -->
+        <!-- ========================================================= -->
+        <section id="module-3" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Reception, Family Lookup &amp; Smart 1-Hour Queue Center</h2>
+              <p class="font-body text-body-md text-ink-secondary">Link family members by mobile number, issue UHID tokens, and auto-trigger 1-hour advance WhatsApp turn alerts.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm">1-Hr Queue Alert Engine: ACTIVE</span>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- LEFT PANE: Family Mobile Lookup & Token Issue -->
+            <div class="xl:col-span-4 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3.5">
+              <h3 class="font-headline text-headline-md text-ink-primary border-b border-border-crisp pb-2">Family Mobile Lookup &amp; Token</h3>
+              <div>
+                <label class="block font-label text-label-sm text-ink-secondary mb-1">Family Mobile Number</label>
+                <input type="text" value="+91 98765 43210" class="w-full rounded border border-border-crisp font-mono text-mono-sm px-3 py-1.5">
+              </div>
+
+              <!-- Quick Family Member Picker -->
+              <div class="flex flex-col gap-1.5">
+                <span class="font-label text-label-sm text-ink-muted">Linked Family Members (Tap to select or add new)</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" onclick="selectFamilyMember(&#39;Ramesh Kumar&#39;,&#39;45M&#39;,&#39;Self&#39;,&#39;MED-2026-00101&#39;)" class="p-2 rounded border border-border-crisp bg-canvas-slate text-left">
+                    <p class="font-label text-label-sm text-ink-primary">Ramesh</p>
+                    <p class="font-mono text-mono-sm text-ink-muted">45M · Self</p>
+                  </button>
+                  <button type="button" onclick="selectFamilyMember(&#39;Lakshmi Devi&#39;,&#39;72F&#39;,&#39;Mother&#39;,&#39;MED-2026-00102&#39;)" class="p-2 rounded border border-light-primary bg-brand-teal-soft text-left">
+                    <p class="font-label text-label-sm text-light-primary">Lakshmi</p>
+                    <p class="font-mono text-mono-sm text-light-primary">72F · Mother</p>
+                  </button>
+                  <button type="button" onclick="selectFamilyMember(&#39;Aarav Kumar&#39;,&#39;8M&#39;,&#39;Son&#39;,&#39;MED-2026-00103&#39;)" class="p-2 rounded border border-border-crisp bg-canvas-slate text-left">
+                    <p class="font-label text-label-sm text-ink-primary">Aarav</p>
+                    <p class="font-mono text-mono-sm text-ink-muted">8M · Son</p>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Department</label>
+                  <select class="w-full rounded border border-border-crisp text-body-sm px-2 py-1.5"><option>General Medicine</option><option>Pulmonology</option></select>
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Doctor</label>
+                  <select class="w-full rounded border border-border-crisp text-body-sm px-2 py-1.5"><option>Dr. Rajesh Sharma</option><option>Dr. Meera Iyer</option></select>
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Fee</label>
+                  <input type="text" value="₹500" readonly class="w-full rounded border border-border-crisp bg-canvas-slate font-mono text-mono-sm px-2.5 py-1.5">
+                </div>
+                <div>
+                  <label class="block font-label text-label-sm text-ink-secondary mb-1">Payment</label>
+                  <select class="w-full rounded border border-border-crisp text-body-sm px-2 py-1.5"><option>UPI QR</option><option>Cash</option></select>
+                </div>
+              </div>
+
+              <button type="button" onclick="showToast(&#39;Linked UHID MED-2026-00102 &amp; Issued Token #18 (Est. 48 mins)!&#39;)" class="w-full py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-teal-hover">
+                Link UHID &amp; Issue Token
+              </button>
+
+              <!-- Patient Smart Pass -->
+              <div class="border border-border-crisp rounded-lg p-3 bg-canvas-slate flex items-center justify-between gap-3">
+                <div class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-primary uppercase">Patient Smart Pass</span>
+                  <p class="font-title text-title-md text-ink-primary">Lakshmi Devi (72F)</p>
+                  <p class="font-mono text-mono-sm text-ink-secondary">UHID: MED-2026-00102</p>
+                  <span class="inline-block w-fit px-2 py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">Token #18 · Est 48m</span>
+                </div>
+                <svg width="60" height="60" viewBox="0 0 64 64" class="border border-border-crisp rounded bg-light-surface p-1 shrink-0" aria-label="Patient UHID QR Code">
+                  <rect x="4" y="4" width="18" height="18" fill="#0F172A"></rect><rect x="42" y="4" width="18" height="18" fill="#0F172A"></rect>
+                  <rect x="4" y="42" width="18" height="18" fill="#0F172A"></rect><rect x="28" y="28" width="12" height="12" fill="#0F766E"></rect>
+                </svg>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="showToast(&#39;80mm Thermal Slip printed&#39;)" class="py-1.5 rounded border border-border-crisp bg-light-surface font-label text-label-sm">Print Thermal Slip</button>
+                <button type="button" onclick="showToast(&#39;WhatsApp Smart Pass &amp; Queue Link sent!&#39;)" class="py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Send WhatsApp</button>
+              </div>
+            </div>
+
+            <!-- CENTER PANE: Live Rolling Queue & Auto 1-Hour Notification Monitor -->
+            <div class="xl:col-span-5 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <div class="p-3 rounded-lg bg-brand-teal-soft border border-light-primary flex items-center justify-between">
+                <div>
+                  <span class="font-label text-label-sm text-light-primary uppercase">Live Rolling Queue · Dr. Rajesh Sharma</span>
+                  <p class="font-title text-title-md text-ink-primary">Current Running Token: <span id="running-token-display" class="font-mono text-headline-md text-light-primary">#12</span></p>
+                </div>
+                <span class="px-2.5 py-1 rounded bg-light-surface border border-border-crisp font-mono text-mono-sm text-ink-primary">Speed: 8 mins/pt</span>
+              </div>
+
+              <div class="flex flex-col gap-2.5">
+                <div class="p-3 rounded-lg border border-border-crisp bg-canvas-slate flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-title text-title-md text-ink-primary"><span class="font-mono text-light-primary">#18</span> Lakshmi Devi (72F)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">1-Hr Alert Sent · Est 48m</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded bg-light-surface border border-border-crisp font-mono text-mono-sm">BP: 132/84</span>
+                    <span class="px-2 py-0.5 rounded bg-light-surface border border-border-crisp font-mono text-mono-sm">Temp: 98.8°F</span>
+                    <span class="px-2 py-0.5 rounded bg-light-surface border border-border-crisp font-mono text-mono-sm">SpO2: 98%</span>
+                    <span class="px-2 py-0.5 rounded bg-light-surface border border-border-crisp font-mono text-mono-sm">Wt: 58kg</span>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-lg border border-border-crisp bg-light-surface flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-title text-title-md text-ink-primary"><span class="font-mono text-ink-primary">#19</span> Suresh Babu (51M)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">1-Hr Alert Sent · Est 56m</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <input type="text" placeholder="BP" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                    <input type="text" placeholder="Temp" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                    <input type="text" placeholder="SpO2" class="rounded border border-border-crisp font-mono text-mono-sm px-2 py-1">
+                    <button type="button" onclick="showToast(&#39;Vitals recorded for Token #19&#39;)" class="rounded bg-light-primary text-light-on-primary font-label text-label-sm">+ Vitals</button>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-lg border border-border-crisp bg-light-surface flex items-center justify-between">
+                  <span class="font-label text-label-lg text-ink-primary"><span class="font-mono text-ink-muted">#22</span> Kavita Menon (41F)</span>
+                  <span class="px-2 py-0.5 rounded-full bg-light-surface-container font-label text-label-sm text-ink-secondary">Est 80m · Alert Queued</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT PANE: Today's Appointments -->
+            <div class="xl:col-span-3 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <h3 class="font-headline text-headline-md text-ink-primary border-b border-border-crisp pb-2">Today&#39;s Appointments</h3>
+              <div class="flex flex-col gap-2.5">
+                <div class="p-2.5 rounded border border-border-crisp flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg">Ramesh Kumar</p>
+                    <p class="font-mono text-mono-sm text-ink-muted">11:30 AM · Online</p>
+                  </div>
+                  <button type="button" onclick="this.textContent=&#39;Checked-In&#39;; this.className=&#39;px-2.5 py-1 rounded bg-success-container text-on-success-container font-label text-label-sm&#39;;" class="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Check-In</button>
+                </div>
+                <div class="p-2.5 rounded border border-border-crisp flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg">Aarav Kumar</p>
+                    <p class="font-mono text-mono-sm text-ink-muted">12:00 PM · App</p>
+                  </div>
+                  <button type="button" onclick="this.textContent=&#39;Checked-In&#39;; this.className=&#39;px-2.5 py-1 rounded bg-success-container text-on-success-container font-label text-label-sm&#39;;" class="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Check-In</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 4: DOCTOR CONSOLE (HYBRID PAPER-OCR + DIGITAL EMR) -->
+        <!-- ========================================================= -->
+        <section id="module-4" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="p-3 rounded-lg bg-brand-teal-soft border border-border-crisp flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-light-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">lock_person</span>
+              <span class="font-label text-label-lg">Strict Doctor Isolation Active — Showing Only Dr. Rajesh Sharma&#39;s Assigned OPD &amp; IPD Patients</span>
+            </div>
+            <span class="font-mono text-mono-sm text-ink-secondary">Hospital Expenses &amp; Admin P&amp;L Masked</span>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- Left Pane: Queue + Complete & Call Next Token -->
+            <div class="xl:col-span-3 bg-light-surface border border-border-crisp rounded-lg p-3.5 flex flex-col gap-3">
+              <button type="button" onclick="advanceQueueToken()" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-teal-hover flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">notifications_active</span>
+                <span>Complete &amp; Call Next Token (Triggers Alert)</span>
+              </button>
+              <div class="flex flex-col gap-2">
+                <div class="p-2.5 rounded border border-light-primary bg-brand-teal-soft">
+                  <p class="font-label text-label-lg text-ink-primary">Lakshmi Devi (72F)</p>
+                  <p class="font-mono text-mono-sm text-light-primary">MED-2026-00102 · Token #12</p>
+                </div>
+                <div class="p-2.5 rounded border border-border-crisp">
+                  <p class="font-label text-label-lg text-ink-primary">Ramesh Kumar (45M)</p>
+                  <p class="font-mono text-mono-sm text-ink-muted">MED-2026-00101 · Token #13</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center Pane: Hybrid Rx Workspace -->
+            <div class="xl:col-span-6 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-4">
+              <div class="p-3 rounded-lg bg-canvas-slate border border-border-crisp">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-headline text-headline-md text-ink-primary">Lakshmi Devi</h3>
+                  <span class="font-mono text-mono-sm text-light-primary">MED-2026-00102</span>
+                  <span class="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">Allergy: Penicillin</span>
+                </div>
+                <p class="font-mono text-mono-sm text-ink-secondary mt-1">72Y / F (Mother) · BP: 132/84 · SpO2: 98% · Temp: 98.8°F</p>
+              </div>
+
+              <div class="inline-flex p-1 rounded-lg bg-light-surface-container border border-border-crisp gap-1 self-start">
+                <button type="button" onclick="switchRxMode(&#39;ocr&#39;)" id="rx-btn-ocr" class="px-3 py-1.5 rounded bg-light-surface text-light-primary font-label text-label-lg">Handwritten Pad AI OCR</button>
+                <button type="button" onclick="switchRxMode(&#39;digital&#39;)" id="rx-btn-digital" class="px-3 py-1.5 rounded text-ink-secondary font-label text-label-lg">Digital Quick Rx</button>
+              </div>
+
+              <div id="rx-panel-ocr" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                <div class="md:col-span-5 border border-border-crisp rounded-lg p-2 bg-canvas-slate">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQ4BcU2TxjWoNOKPeekUqGw15Wpz0BaGkDvYZRQSbJ2Jhkj9zBBk2TXtxLWD6-gJAUnahdx8MOhigOpFmm9Up5U3nwFzJEogH9HrwmtboE9a6Whg-6aw5dKz-AfBA1npRpJaLqpJMAF5eL5F_jUJ75V7k4d57YJnrinyruKK_vlT4POzHtbJ5uFaOC7gWIAwBeKhckEilEa_A72VshyhWMVLcut_39SUuYUfgJa9VscXhtcSpb_NltVX1HxJE" alt="Handwritten prescription photo" class="w-full h-52 object-cover rounded" data-stitch-original-src="3b7c46cb85f831d8===../../images/handwritten_rx_pad.jpg">
+                  <p class="font-mono text-mono-sm text-ink-muted mt-1 text-center">98.2% OCR Match</p>
+                </div>
+                <div class="md:col-span-7 overflow-x-auto border border-border-crisp rounded-lg">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                        <th class="px-2.5 py-2 font-label text-label-sm text-ink-secondary">Medicine</th>
+                        <th class="px-2.5 py-2 font-label text-label-sm text-ink-secondary">Dose</th>
+                        <th class="px-2.5 py-2 font-label text-label-sm text-ink-secondary">AI</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border-crisp">
+                      <tr>
+                        <td class="px-2.5 py-2"><p class="font-label text-label-sm">Tab. Azithral 500mg</p><p class="text-body-sm text-ink-muted">After Food · 5D</p></td>
+                        <td class="px-2.5 py-2 font-mono text-mono-sm">1-0-0</td>
+                        <td class="px-2.5 py-2"><span class="px-1.5 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">99%</span></td>
+                      </tr>
+                      <tr>
+                        <td class="px-2.5 py-2"><p class="font-label text-label-sm">Tab. Pan 40mg</p><p class="text-body-sm text-ink-muted">Before Food · 7D</p></td>
+                        <td class="px-2.5 py-2 font-mono text-mono-sm">1-0-0</td>
+                        <td class="px-2.5 py-2"><span class="px-1.5 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">97%</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="rx-panel-digital" class="hidden p-3 border border-border-crisp rounded-lg bg-canvas-slate">
+                <input type="text" placeholder="Search hospital formulary..." class="w-full rounded border border-border-crisp bg-light-surface text-body-sm px-3 py-2">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-label text-label-sm text-ink-secondary mr-1">Lab Orders:</span>
+                <span class="px-2.5 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">CBC ✓</span>
+                <span class="px-2.5 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">CRP ✓</span>
+                <span class="px-2.5 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Chest X-Ray ✓</span>
+              </div>
+
+              <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-border-crisp">
+                <button type="button" onclick="switchModule(7)" class="px-3 py-2 rounded border border-border-crisp font-label text-label-lg">Admit to IPD</button>
+                <button type="button" onclick="showToast(&#39;Rx pushed to Pharmacy POS &amp; Lab Queue!&#39;)" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Save &amp; Push to Pharmacy/Lab</button>
+              </div>
+            </div>
+
+            <!-- Right Pane: Cross-Hospital Global History + Cold Archive Loader -->
+            <div class="xl:col-span-3 bg-light-surface border border-border-crisp rounded-lg p-3.5 flex flex-col gap-3">
+              <div class="flex items-center justify-between border-b border-border-crisp pb-2">
+                <h3 class="font-title text-title-md text-ink-primary">Global UHID History</h3>
+                <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm">OTP Verified</span>
+              </div>
+              <div class="p-2.5 rounded border border-border-crisp bg-canvas-slate">
+                <p class="font-label text-label-sm text-light-primary">18 Nov 2026 · Apollo Spectra</p>
+                <p class="font-body text-body-sm">Spirometry &amp; Chest Consult</p>
+              </div>
+              <div class="p-2.5 rounded border border-border-crisp bg-canvas-slate">
+                <p class="font-label text-label-sm text-ink-secondary">02 Oct 2026 · MedPlus</p>
+                <p class="font-body text-body-sm">Outside Rx Bill #MP-4410 (₹620)</p>
+              </div>
+              <button type="button" onclick="showToast(&#39;Loaded 14 Cold-Archive records (2018–2023) for MED-2026-00102&#39;)" class="w-full py-2 rounded border border-dashed border-light-primary text-light-primary font-label text-label-sm hover:bg-brand-teal-soft">
+                Load Cold-Archive (2018–2023)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 5: SMART PHARMACY POS & INVENTORY (OPD + IPD)      -->
+        <!-- ========================================================= -->
+        <section id="module-5" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Smart Pharmacy POS &amp; FEFO Inventory</h2>
+              <p class="font-body text-body-md text-ink-secondary">Family UHID lookup, Schedule H/H1 compliance, strip + loose tablet calculator &amp; CGST/SGST billing.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">2 Near-Expiry Alerts (&lt;60 Days)</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">OPD Prescriptions (12)</button>
+              <button type="button" class="px-3 py-1.5 rounded bg-light-surface border border-border-crisp font-label text-label-lg">IPD Ward Orders (5)</button>
+              <button type="button" class="px-3 py-1.5 rounded bg-light-surface border border-border-crisp font-label text-label-lg">Walk-in Sale</button>
+            </div>
+            <input type="search" value="+91 98765 43210" placeholder="Family Mobile / UHID..." class="w-64 rounded border border-border-crisp font-mono text-mono-sm px-3 py-1.5">
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-8 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border-crisp">
+                <p class="font-title text-title-md text-ink-primary">Lakshmi Devi (72F) · <span class="font-mono text-mono-sm text-light-primary">MED-2026-00102</span> · Rx by Dr. Sharma</p>
+                <button type="button" onclick="showToast(&#39;Added OTC Paracetamol 500mg&#39;)" class="px-2.5 py-1 rounded bg-brand-teal-soft text-light-primary font-label text-label-sm">+ Add OTC Medicine</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                      <th class="px-3 py-2 font-label text-label-sm text-ink-secondary">Medicine &amp; Schedule</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-ink-secondary">Batch / FEFO Exp</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-ink-secondary">Strip + Loose</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-ink-secondary text-right">GST</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-ink-secondary text-right">Total (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border-crisp">
+                    <tr>
+                      <td class="px-3 py-2.5"><p class="font-label text-label-lg">Tab. Azithral 500mg</p><span class="px-1.5 py-0.5 rounded bg-danger-container text-on-danger-container font-label text-label-sm">Schedule H</span></td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-ink-secondary">B26-091A · Exp 08/27</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm">1 Strip + 5 Tabs</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-right">12%</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-md text-right tabular-nums">₹392.50</td>
+                    </tr>
+                    <tr>
+                      <td class="px-3 py-2.5"><p class="font-label text-label-lg">Tab. Pan 40mg</p><span class="px-1.5 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">Schedule H</span></td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-ink-secondary">P40-112 · Exp 11/27</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm">1 Strip + 0 Tabs</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-right">12%</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-md text-right tabular-nums">₹285.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="xl:col-span-4 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <h3 class="font-headline text-headline-md text-ink-primary border-b border-border-crisp pb-2">Pharmacy Checkout</h3>
+              <div class="flex flex-col gap-1.5 text-body-sm">
+                <div class="flex justify-between"><span>Subtotal</span><span class="font-mono tabular-nums">₹604.91</span></div>
+                <div class="flex justify-between"><span>CGST (6%)</span><span class="font-mono tabular-nums">₹36.29</span></div>
+                <div class="flex justify-between"><span>SGST (6%)</span><span class="font-mono tabular-nums">₹36.30</span></div>
+              </div>
+              <div class="border-t border-border-crisp pt-2 flex justify-between items-center">
+                <span class="font-title text-title-md">Grand Total</span>
+                <span class="font-mono text-headline-lg text-light-primary tabular-nums">₹677.50</span>
+              </div>
+              <button type="button" onclick="showToast(&#39;Collected ₹677.50 &amp; printed GST Bill!&#39;)" class="w-full py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Collect Payment Now</button>
+              <button type="button" onclick="showToast(&#39;Added ₹677.50 to Lakshmi Devi IPD Running Bill&#39;)" class="w-full py-2 rounded border border-border-crisp bg-canvas-slate font-label text-label-lg">Add to IPD Running Bill</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 6: LAB & RADIOLOGY DIAGNOSTICS PORTAL              -->
+        <!-- ========================================================= -->
+        <section id="module-6" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Lab &amp; Radiology Diagnostics Portal</h2>
+              <p class="font-body text-body-md text-ink-secondary">OPD &amp; urgent IPD ward diagnostic queues syncing directly to the patient&#39;s Global UHID Vault.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">OPD Test Orders (8)</button>
+              <button type="button" class="px-3 py-1.5 rounded bg-danger-container text-on-danger-container font-label text-label-lg">IPD Urgent Ward Orders (4)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-5 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <h3 class="font-title text-title-md text-ink-primary">Active Diagnostic Queue</h3>
+              <div class="p-3 rounded-lg border border-light-primary bg-brand-teal-soft">
+                <div class="flex justify-between"><span class="font-label text-label-lg">Lakshmi Devi · ICU-04</span><span class="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">STAT IPD</span></div>
+                <p class="font-mono text-mono-sm text-ink-secondary">MED-2026-00102 · Dr. Rajesh Sharma</p>
+                <p class="font-body text-body-sm mt-1">CBC, CRP Quantitative, Chest X-Ray PA</p>
+              </div>
+              <div class="p-3 rounded-lg border border-border-crisp">
+                <div class="flex justify-between"><span class="font-label text-label-lg">Ramesh Kumar · OPD #13</span><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Collected</span></div>
+                <p class="font-mono text-mono-sm text-ink-secondary">MED-2026-00101 · Lipid Profile</p>
+              </div>
+            </div>
+
+            <div class="xl:col-span-7 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-4">
+              <div class="flex justify-between items-center border-b border-border-crisp pb-2">
+                <h3 class="font-headline text-headline-md text-ink-primary">Report Uploader &amp; Vault Sync</h3>
+                <span class="px-2.5 py-1 rounded bg-success-container text-on-success-container font-label text-label-sm">Auto-Syncing to UHID</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="border border-border-crisp rounded-lg p-3 bg-canvas-slate flex flex-col gap-2">
+                  <div class="flex justify-between text-body-sm"><span>WBC Count</span><span class="font-mono text-on-danger-container font-semibold">11,400 /µL</span></div>
+                  <div class="flex justify-between text-body-sm"><span>CRP Quantitative</span><span class="font-mono text-on-danger-container font-semibold">24.5 mg/L</span></div>
+                  <div class="mt-2 border-2 border-dashed border-border-crisp rounded p-3 text-center font-label text-label-sm text-ink-muted">Drag &amp; Drop Lab PDF / DICOM</div>
+                </div>
+                <div class="border border-border-crisp rounded-lg p-2 bg-ink-primary">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB8MBEAMkOkrvpRTF6z_q9hTt16kNGx-cHKEwyI27M_IUBj0Znb9eid2Q65J5RclaHYWgTHGEDthpXHyv0Z2nhRqnLLTitaBEyq2TaVBazrk3-CII-aGyPOghJZp-HoMRZBQFAJyk8Ywz4SEsNBllWx0t7-dwCGfrx0er2JmMzmKRaYFXdXpB6X0hq6T1VC-40RITz7ShSjBc48Z2x5PIQatXU0Ta65rbW-0c_LCGEb9p49BU-EydvDLv8" alt="Chest X-Ray Radiograph" class="w-full h-40 object-cover rounded" data-stitch-original-src="946abe0216b5b08f===../../images/chest_xray_scan.jpg">
+                  <p class="font-mono text-mono-sm text-light-on-primary text-center mt-1">Chest X-Ray PA · MED-2026-00102</p>
+                </div>
+              </div>
+              <button type="button" onclick="showToast(&#39;Published &amp; synced reports to Lakshmi Devi Global UHID Vault!&#39;)" class="self-end px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Publish &amp; Sync to Global UHID Vault</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 7: IPD WARD, LIVE BED MAP & PATIENT DOCUMENT VAULT -->
+        <!-- ========================================================= -->
+        <section id="module-7" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">IPD Ward, Live Bed Map &amp; Patient Vault</h2>
+              <p class="font-body text-body-md text-ink-secondary">Live ward occupancy, daily nursing rounds, and patient medical document vault.</p>
+            </div>
+            <div class="flex gap-2">
+              <span class="px-3 py-1 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">Occupied: 34</span>
+              <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Available: 12</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch">
+              <article class="bg-light-surface border-2 border-light-primary rounded-lg p-3.5 flex flex-col justify-between gap-2 h-full">
+                <div class="flex justify-between"><span class="font-mono text-mono-md font-semibold text-light-primary">ICU-04</span><span class="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">Day 4</span></div>
+                <div><p class="font-title text-title-md">Lakshmi Devi</p><p class="font-mono text-mono-sm text-ink-muted">MED-2026-00102</p><p class="font-body text-body-sm text-ink-secondary">Dr. Rajesh Sharma</p></div>
+                <p class="font-mono text-mono-md border-t border-border-crisp pt-2 tabular-nums">₹79,250</p>
+              </article>
+              <article class="bg-light-surface border border-border-crisp rounded-lg p-3.5 flex flex-col justify-between gap-2 h-full">
+                <div class="flex justify-between"><span class="font-mono text-mono-md font-semibold">PVT-102</span><span class="px-2 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-sm">Day 2</span></div>
+                <div><p class="font-title text-title-md">Kavita Menon</p><p class="font-mono text-mono-sm text-ink-muted">MED-2026-004799</p><p class="font-body text-body-sm text-ink-secondary">Dr. Meera Iyer</p></div>
+                <p class="font-mono text-mono-md border-t border-border-crisp pt-2 tabular-nums">₹34,800</p>
+              </article>
+              <article class="bg-success-container border border-border-crisp rounded-lg p-3.5 flex flex-col justify-between gap-2 h-full">
+                <div class="flex justify-between"><span class="font-mono text-mono-md font-semibold text-on-success-container">GEN-204</span><span class="px-2 py-0.5 rounded-full bg-light-surface text-on-success-container font-label text-label-sm">Available</span></div>
+                <p class="font-body text-body-sm text-on-success-container">General Ward · Ready</p>
+                <button type="button" onclick="showToast(&#39;Admission form opened for GEN-204&#39;)" class="w-full py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm">+ Admit Patient</button>
+              </article>
+            </div>
+
+            <div class="xl:col-span-5 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-3">
+              <div class="flex justify-between border-b border-border-crisp pb-2">
+                <h3 class="font-headline text-headline-md">ICU-04 · Lakshmi Devi</h3>
+                <span class="font-mono text-mono-sm text-light-primary">MED-2026-00102</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="border border-border-crisp rounded p-2 bg-canvas-slate">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB8MBEAMkOkrvpRTF6z_q9hTt16kNGx-cHKEwyI27M_IUBj0Znb9eid2Q65J5RclaHYWgTHGEDthpXHyv0Z2nhRqnLLTitaBEyq2TaVBazrk3-CII-aGyPOghJZp-HoMRZBQFAJyk8Ywz4SEsNBllWx0t7-dwCGfrx0er2JmMzmKRaYFXdXpB6X0hq6T1VC-40RITz7ShSjBc48Z2x5PIQatXU0Ta65rbW-0c_LCGEb9p49BU-EydvDLv8" alt="Chest X-Ray" class="w-full h-24 object-cover rounded mb-1" data-stitch-original-src="946abe0216b5b08f===../../images/chest_xray_scan.jpg">
+                  <p class="font-label text-label-sm">Chest X-Ray PA.dcm</p>
+                </div>
+                <div class="border border-border-crisp rounded p-2 bg-canvas-slate flex flex-col justify-between">
+                  <p class="font-label text-label-sm">ABG &amp; CBC Panel.pdf</p>
+                  <button type="button" onclick="showToast(&#39;Generating Final Discharge Summary PDF...&#39;)" class="py-1.5 px-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Discharge Summary</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 8: HOSPITAL EXPENSES & P&L ANALYTICS (ADMIN ONLY)  -->
+        <!-- ========================================================= -->
+        <section id="module-8" class="workspace-panel hidden flex flex-col gap-5">
+          <div class="p-3 rounded-lg bg-danger-container border border-border-crisp flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-on-danger-container">
+              <span class="material-symbols-outlined" aria-hidden="true">shield_lock</span>
+              <span class="font-label text-label-lg">Hospital Admin Exclusive View — Hidden from all Doctors, Pharmacy, Lab &amp; Staff roles</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full"><p class="font-label text-label-sm text-ink-secondary uppercase">Monthly Revenue</p><p class="font-mono text-headline-lg tabular-nums mt-1">₹18,40,000</p></article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full"><p class="font-label text-label-sm text-ink-secondary uppercase">Total Expenses</p><p class="font-mono text-headline-lg tabular-nums mt-1">₹7,85,000</p></article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full"><p class="font-label text-label-sm text-ink-secondary uppercase">Net Profit</p><p class="font-mono text-headline-lg text-on-success-container tabular-nums mt-1">₹10,55,000</p><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">+14.2%</span></article>
+            <article class="bg-light-surface border border-border-crisp rounded-lg p-4 h-full"><p class="font-label text-label-sm text-ink-secondary uppercase">Pending Vendor Bills</p><p class="font-mono text-headline-lg text-on-warning-container tabular-nums mt-1">₹1,12,000</p></article>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            <div class="xl:col-span-7 bg-light-surface border border-border-crisp rounded-lg p-4">
+              <h3 class="font-headline text-headline-md mb-3">6-Month Revenue vs. Expenses Trend (₹ Lakhs)</h3>
+              <svg viewBox="0 0 520 175" class="w-full h-44" aria-label="Revenue vs Expenses Chart">
+                <line x1="40" y1="145" x2="500" y2="145" stroke="#CBD5E1"></line>
+                <rect x="60" y="55" width="18" height="90" fill="#0F766E"></rect><rect x="81" y="95" width="18" height="50" fill="#94A3B8"></rect>
+                <rect x="135" y="48" width="18" height="97" fill="#0F766E"></rect><rect x="156" y="90" width="18" height="55" fill="#94A3B8"></rect>
+                <rect x="210" y="40" width="18" height="105" fill="#0F766E"></rect><rect x="231" y="88" width="18" height="57" fill="#94A3B8"></rect>
+                <rect x="285" y="34" width="18" height="111" fill="#0F766E"></rect><rect x="306" y="84" width="18" height="61" fill="#94A3B8"></rect>
+                <rect x="360" y="28" width="18" height="117" fill="#0F766E"></rect><rect x="381" y="80" width="18" height="65" fill="#94A3B8"></rect>
+                <rect x="435" y="20" width="18" height="125" fill="#0F766E"></rect><rect x="456" y="78" width="18" height="67" fill="#94A3B8"></rect>
+                <text x="68" y="165" font-size="11" fill="#64748B">Oct</text><text x="143" y="165" font-size="11" fill="#64748B">Nov</text>
+                <text x="218" y="165" font-size="11" fill="#64748B">Dec</text><text x="293" y="165" font-size="11" fill="#64748B">Jan</text>
+                <text x="368" y="165" font-size="11" fill="#64748B">Feb</text><text x="443" y="165" font-size="11" fill="#0F172A">Mar</text>
+              </svg>
+            </div>
+            <div class="xl:col-span-5 bg-light-surface border border-border-crisp rounded-lg p-4">
+              <h3 class="font-headline text-headline-md mb-3">Expense Category Breakdown</h3>
+              <div class="flex items-center gap-4">
+                <svg viewBox="0 0 120 120" class="w-28 h-28 shrink-0">
+                  <circle cx="60" cy="60" r="44" fill="none" stroke="#E2E8F0" stroke-width="18"></circle>
+                  <circle cx="60" cy="60" r="44" fill="none" stroke="#0F766E" stroke-width="18" stroke-dasharray="132 276" transform="rotate(-90 60 60)"></circle>
+                  <circle cx="60" cy="60" r="44" fill="none" stroke="#0284C7" stroke-width="18" stroke-dasharray="77 276" stroke-dashoffset="-132" transform="rotate(-90 60 60)"></circle>
+                </svg>
+                <div class="flex flex-col gap-1 text-body-sm">
+                  <span>● Salaries (48%)</span><span>● Pharmacy Stock (28%)</span><span>● Rent &amp; Utilities (12%)</span><span>● Equipment &amp; Misc (12%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-8 bg-light-surface border border-border-crisp rounded-lg overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="bg-light-surface-container-low border-b border-border-crisp"><th class="px-3 py-2.5 font-label text-label-sm">Date</th><th class="px-3 py-2.5 font-label text-label-sm">Vendor &amp; Category</th><th class="px-3 py-2.5 font-label text-label-sm text-right">Amount</th></tr></thead>
+                <tbody class="divide-y divide-border-crisp">
+                  <tr><td class="px-3 py-2.5 font-mono text-mono-sm">07 Dec</td><td class="px-3 py-2.5 font-label text-label-lg">Cipla Distributors · Pharmacy Stock</td><td class="px-3 py-2.5 font-mono text-right tabular-nums">₹1,42,000</td></tr>
+                  <tr><td class="px-3 py-2.5 font-mono text-mono-sm">05 Dec</td><td class="px-3 py-2.5 font-label text-label-lg">Roche Diagnostics · Lab Reagents</td><td class="px-3 py-2.5 font-mono text-right tabular-nums">₹48,500</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="xl:col-span-4 bg-light-surface border border-border-crisp rounded-lg p-4 flex flex-col gap-2.5">
+              <h3 class="font-title text-title-md">+ Log New Expense</h3>
+              <input type="text" placeholder="Vendor Name" class="rounded border border-border-crisp text-body-sm px-2.5 py-1.5">
+              <input type="text" placeholder="Amount (₹)" class="rounded border border-border-crisp font-mono text-mono-sm px-2.5 py-1.5">
+              <div class="border-2 border-dashed border-border-crisp rounded p-2.5 text-center font-label text-label-sm text-ink-muted">Drop Bill Image / PDF</div>
+              <button type="button" onclick="showToast(&#39;Expense logged!&#39;)" class="py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Record Expense</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 9: SETTINGS, RBAC, PLAN UPGRADE & AI DATA MIGRATION-->
+        <!-- ========================================================= -->
+        <section id="module-9" class="workspace-panel hidden flex flex-col gap-5">
+          <div>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Hospital Settings, RBAC, Plan Upgrade &amp; AI Legacy Data Migration</h2>
+            <p class="font-body text-body-md text-ink-secondary">Configure white-label branding, custom RBAC matrices, Clinic-to-Hospital plan upgrades, and AI Excel/CSV migration.</p>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- Left Settings Nav (No numbered prefixes!) -->
+            <div class="xl:col-span-3 bg-light-surface border border-border-crisp rounded-lg p-2 flex flex-col gap-1">
+              <button type="button" onclick="switchSettingsTab(&#39;migration&#39;)" id="set-btn-migration" class="set-tab-btn text-left px-3 py-2 rounded bg-brand-teal-soft text-light-primary font-label text-label-sm">AI Legacy Data Migration</button>
+              <button type="button" onclick="switchSettingsTab(&#39;rbac&#39;)" id="set-btn-rbac" class="set-tab-btn text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container">Sub-Admins &amp; Custom RBAC</button>
+              <button type="button" onclick="switchSettingsTab(&#39;upgrade&#39;)" id="set-btn-upgrade" class="set-tab-btn text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container">Module &amp; Plan Upgrade</button>
+              <button type="button" class="text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container">White-Label Branding</button>
+              <button type="button" class="text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container">Print Formats &amp; WhatsApp</button>
+              <button type="button" class="text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container">Security &amp; Audit Logs</button>
+            </div>
+
+            <!-- Active Right Split View -->
+            <div class="xl:col-span-9 flex flex-col gap-5">
+              <!-- AI Smart Column Mapper & Background Chunked Importer -->
+              <div id="set-panel-migration" class="set-panel bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border-crisp pb-3">
+                  <div>
+                    <h3 class="font-headline text-headline-md text-ink-primary">AI Legacy Data Migration (Excel / CSV Smart Mapper)</h3>
+                    <p class="font-mono text-mono-sm text-light-primary">Uploaded: old_hospital_patients_120k.xlsx (42.8 MB)</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm">500-Row Chunked Worker</span>
+                </div>
+
+                <!-- AI Schema Mapping Verification Table -->
+                <div class="overflow-x-auto border border-border-crisp rounded-lg">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-light-surface-container-low border-b border-border-crisp">
+                        <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">Legacy CSV Column</th>
+                        <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">MedOS Target Field</th>
+                        <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary">AI Match Confidence</th>
+                        <th class="px-3 py-2.5 font-label text-label-sm text-ink-secondary text-center">Confirm</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border-crisp">
+                      <tr>
+                        <td class="px-3 py-2.5 font-mono text-mono-sm">Pt_Mobile</td>
+                        <td class="px-3 py-2.5 font-label text-label-lg text-light-primary">Family Phone (+91 Key)</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">99% AI Match</span></td>
+                        <td class="px-3 py-2.5 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td>
+                      </tr>
+                      <tr>
+                        <td class="px-3 py-2.5 font-mono text-mono-sm">Patient_Full_Name</td>
+                        <td class="px-3 py-2.5 font-label text-label-lg text-light-primary">Full Name (Individual UHID)</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">98% AI Match</span></td>
+                        <td class="px-3 py-2.5 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td>
+                      </tr>
+                      <tr>
+                        <td class="px-3 py-2.5 font-mono text-mono-sm">Batch_Code</td>
+                        <td class="px-3 py-2.5 font-label text-label-lg text-light-primary">Pharmacy Batch # (FEFO)</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">95% AI Match</span></td>
+                        <td class="px-3 py-2.5 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Background Chunked Progress Bar -->
+                <div class="p-4 rounded-lg bg-canvas-slate border border-border-crisp flex flex-col gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="migration-progress-label" class="font-mono text-mono-sm text-ink-primary font-semibold">45,000 / 1,20,000 rows processed in 500-row batches | 180 duplicate phones merged | Hot/Cold Archive tiered</span>
+                    <span id="migration-pct-label" class="font-mono text-mono-sm text-light-primary font-semibold">37.5%</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                    <div id="migration-bar" class="h-full bg-light-primary rounded-full" style="width: 37.5%;"></div>
+                  </div>
+                  <div class="flex justify-end gap-2 mt-1">
+                    <button type="button" onclick="advanceMigration()" class="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Process Next 15,000 Rows</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-Admins & RBAC Matrix -->
+              <div id="set-panel-rbac" class="set-panel hidden bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border-crisp pb-3">
+                  <h3 class="font-headline text-headline-md text-ink-primary">Unlimited Sub-Admins &amp; Custom RBAC Matrix</h3>
+                  <label class="inline-flex items-center gap-2 px-3 py-1 rounded bg-brand-teal-soft font-label text-label-sm text-light-primary">
+                    <input type="checkbox" checked class="rounded text-light-primary">
+                    <span>Strict Doctor Isolation</span>
+                  </label>
+                </div>
+                <div class="overflow-x-auto border border-border-crisp rounded-lg">
+                  <table class="w-full text-left border-collapse">
+                    <thead><tr class="bg-light-surface-container-low border-b border-border-crisp"><th class="px-3 py-2 font-label text-label-sm">Module</th><th class="px-3 py-2 text-center font-label text-label-sm">View</th><th class="px-3 py-2 text-center font-label text-label-sm">Create</th><th class="px-3 py-2 text-center font-label text-label-sm">Edit</th><th class="px-3 py-2 text-center font-label text-label-sm">Export</th></tr></thead>
+                    <tbody class="divide-y divide-border-crisp">
+                      <tr><td class="px-3 py-2 font-label text-label-lg">OPD &amp; Family Lookup</td><td class="px-3 py-2 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" checked class="rounded text-light-primary"></td></tr>
+                      <tr><td class="px-3 py-2 font-label text-label-lg">Hospital Expenses &amp; P&amp;L</td><td class="px-3 py-2 text-center"><input type="checkbox" class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" class="rounded text-light-primary"></td><td class="px-3 py-2 text-center"><input type="checkbox" class="rounded text-light-primary"></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <label class="inline-flex items-center gap-2 font-label text-label-sm text-on-warning-container bg-warning-container px-3 py-1.5 rounded w-fit">
+                  <input type="checkbox" class="rounded text-warning">
+                  <span>Grant 2-Hour SaaS Support Access (Config Only)</span>
+                </label>
+              </div>
+
+              <!-- Module & Plan Upgrade -->
+              <div id="set-panel-upgrade" class="set-panel hidden bg-light-surface border border-border-crisp rounded-lg p-5 flex flex-col gap-4">
+                <h3 class="font-headline text-headline-md text-ink-primary">Module &amp; Plan Upgrade (Clinic -&gt; Hospital Switcher)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-lg border border-border-crisp bg-canvas-slate">
+                    <p class="font-title text-title-md">Solo Clinic Plan</p>
+                    <p class="font-mono text-headline-md text-ink-secondary mt-1">₹2,999 / mo</p>
+                    <p class="font-body text-body-sm text-ink-muted mt-1">OPD, Family UHID, AI OCR, WhatsApp</p>
+                  </div>
+                  <div class="p-4 rounded-lg border-2 border-light-primary bg-brand-teal-soft">
+                    <p class="font-title text-title-md text-light-primary">Multispecialty Hospital (Active)</p>
+                    <p class="font-mono text-headline-md text-ink-primary mt-1">₹14,999 / mo</p>
+                    <p class="font-body text-body-sm text-ink-secondary mt-1">Adds IPD Ward, TPA Billing, Pharmacy POS, Lab &amp; P&amp;L</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 10: PATIENT MOBILE APP COMPANION (3 VIEWPORTS)     -->
+        <!-- ========================================================= -->
+        <section id="module-10" class="workspace-panel hidden flex flex-col gap-5">
+          <div>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink-primary">Patient Mobile App Companion (Family Vault &amp; Live Queue)</h2>
+            <p class="font-body text-body-md text-ink-secondary">3 side-by-side responsive mobile viewports for Family Health Cards, Live Token Tracker, Old Paper AI OCR, and OTP Consent.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+            <!-- Screen 1: Family Health Cards & Live Queue Tracker -->
+            <div class="bg-light-surface border-2 border-ink-primary rounded-xl p-4 flex flex-col gap-3 max-w-sm mx-auto w-full">
+              <div class="flex items-center justify-between border-b border-border-crisp pb-2">
+                <span class="font-label text-label-sm text-light-primary">MedOS Family Pass</span>
+                <span class="font-mono text-mono-sm text-ink-muted">+91 98765 43210</span>
+              </div>
+              <!-- Horizontal Family Member Switcher -->
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" onclick="switchMobileFamily(&#39;Ramesh Kumar&#39;,&#39;MED-2026-00101&#39;,&#39;B+&#39;)" class="p-1.5 rounded border border-border-crisp bg-canvas-slate font-label text-label-sm">Ramesh</button>
+                <button type="button" onclick="switchMobileFamily(&#39;Lakshmi Devi&#39;,&#39;MED-2026-00102&#39;,&#39;O+&#39;)" class="p-1.5 rounded border border-light-primary bg-brand-teal-soft text-light-primary font-label text-label-sm">Lakshmi</button>
+                <button type="button" onclick="switchMobileFamily(&#39;Aarav Kumar&#39;,&#39;MED-2026-00103&#39;,&#39;B+&#39;)" class="p-1.5 rounded border border-border-crisp bg-canvas-slate font-label text-label-sm">Aarav</button>
+              </div>
+              <!-- UHID QR Card -->
+              <div class="p-3 rounded-lg bg-light-primary text-light-on-primary flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-label text-label-sm opacity-90">Individual UHID · <span id="mob-blood">O+</span></p>
+                  <p id="mob-name" class="font-title text-title-md">Lakshmi Devi</p>
+                  <p id="mob-uhid" class="font-mono text-mono-sm mt-0.5">MED-2026-00102</p>
+                </div>
+                <svg width="48" height="48" viewBox="0 0 64 64" class="bg-light-surface rounded p-1 shrink-0" aria-label="QR Code">
+                  <rect x="4" y="4" width="18" height="18" fill="#0F172A"></rect><rect x="42" y="4" width="18" height="18" fill="#0F172A"></rect>
+                  <rect x="4" y="42" width="18" height="18" fill="#0F172A"></rect><rect x="28" y="28" width="12" height="12" fill="#0F766E"></rect>
+                </svg>
+              </div>
+              <!-- Live Hospital Token Tracker Banner -->
+              <div class="p-3 rounded-lg bg-success-container border border-border-crisp flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-label text-label-sm text-on-success-container">Live Hospital Queue · CityCare</p>
+                  <p class="font-mono text-mono-sm text-on-success-container font-semibold">Token #12 Running | Your Token #18 in ~45 mins</p>
+                </div>
+                <span class="material-symbols-outlined text-on-success-container" aria-hidden="true">notifications_active</span>
+              </div>
+            </div>
+
+            <!-- Screen 2: Unified Timeline & Old Paper Records Uploader -->
+            <div class="bg-light-surface border-2 border-ink-primary rounded-xl p-4 flex flex-col gap-3 max-w-sm mx-auto w-full">
+              <div class="border-b border-border-crisp pb-2">
+                <p class="font-title text-title-md text-ink-primary">Unified Health Timeline</p>
+                <div class="flex flex-wrap gap-1 mt-2">
+                  <span class="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">All</span>
+                  <span class="px-2 py-0.5 rounded-full bg-canvas-slate border border-border-crisp font-label text-label-sm">Rx</span>
+                  <span class="px-2 py-0.5 rounded-full bg-canvas-slate border border-border-crisp font-label text-label-sm">Pharmacy</span>
+                  <span class="px-2 py-0.5 rounded-full bg-canvas-slate border border-border-crisp font-label text-label-sm">Lab PDFs</span>
+                </div>
+              </div>
+              <button type="button" onclick="showToast(&#39;Camera opened: Snap Old Paper Rx or Lab Report for AI OCR digitization!&#39;)" class="w-full py-2 px-3 rounded bg-brand-teal-soft border border-light-primary text-light-primary font-label text-label-sm flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">add_a_photo</span>
+                <span>+ Upload Old Paper Prescriptions / Reports (AI OCR)</span>
+              </button>
+              <div class="flex flex-col gap-2">
+                <div class="p-2.5 rounded-lg border border-border-crisp bg-canvas-slate">
+                  <p class="font-label text-label-sm text-light-primary">Today · CityCare Multispecialty</p>
+                  <p class="font-label text-label-lg">IPD Chest X-Ray &amp; CRP Report</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-border-crisp bg-canvas-slate">
+                  <p class="font-label text-label-sm text-info">18 Nov · Apollo Spectra</p>
+                  <p class="font-label text-label-lg">Pulmonology Consultation Rx</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Screen 3: Consent & OTP Access Control -->
+            <div class="bg-light-surface border-2 border-ink-primary rounded-xl p-4 flex flex-col gap-3 max-w-sm mx-auto w-full">
+              <div class="border-b border-border-crisp pb-2">
+                <p class="font-title text-title-md text-ink-primary">Consent &amp; OTP Access Control</p>
+                <p class="font-body text-body-sm text-ink-muted">Share family member vault securely</p>
+              </div>
+              <div class="p-4 rounded-lg bg-brand-teal-soft border border-light-primary text-center flex flex-col gap-1">
+                <span class="font-label text-label-sm text-light-primary uppercase">6-Digit Doctor Access OTP</span>
+                <p id="patient-otp-code" class="font-mono text-display-lg-mobile text-ink-primary tracking-widest">482 910</p>
+                <button type="button" onclick="refreshOtp()" class="font-label text-label-sm text-light-primary mt-1">↻ Refresh OTP</button>
+              </div>
+              <div class="flex flex-col gap-2">
+                <div class="p-2.5 rounded border border-border-crisp flex items-center justify-between">
+                  <div><p class="font-label text-label-sm">CityCare Multispecialty</p><p class="font-body text-body-sm text-ink-muted">Dr. Sharma · Full Vault</p></div>
+                  <button type="button" onclick="showToast(&#39;Revoked CityCare access&#39;)" class="px-2 py-1 rounded bg-danger-container text-on-danger-container font-label text-label-sm">Revoke</button>
+                </div>
+                <div class="p-2.5 rounded border border-border-crisp flex items-center justify-between">
+                  <div><p class="font-label text-label-sm">Apollo Spectra</p><p class="font-body text-body-sm text-ink-muted">Lab Reports Only</p></div>
+                  <button type="button" onclick="showToast(&#39;Revoked Apollo Spectra access&#39;)" class="px-2 py-1 rounded bg-danger-container text-on-danger-container font-label text-label-sm">Revoke</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const ROLE_CONFIG = {
+      hospital_admin: { label: 'Hospital Admin', hint: 'Full hospital command, billing, RBAC & P&L.', allowed: [2,3,4,5,6,7,8,9,10], defaultMod: 2 },
+      saas_super_admin: { label: 'SaaS Super Admin', hint: 'Platform entity onboarding & MRR metrics.', allowed: [1,2,3,4,5,6,7,8,9,10], defaultMod: 1 },
+      saas_support: { label: 'SaaS Support (Scoped)', hint: 'Config & migration only; Clinical & P&L masked.', allowed: [1,9], defaultMod: 1 },
+      doctor: { label: 'Doctor (Dr. Sharma)', hint: 'Strict self-patient isolation; Expenses & POS hidden.', allowed: [4,6,7], defaultMod: 4 },
+      receptionist: { label: 'Receptionist', hint: 'Family lookup, 1-hr queue & OPD receipts.', allowed: [2,3], defaultMod: 3 },
+      nurse: { label: 'Nurse (IPD Ward)', hint: 'Vitals capture, IPD bed map & ward rounds.', allowed: [3,7], defaultMod: 7 },
+      pharmacist: { label: 'Pharmacist (POS)', hint: 'OPD/IPD dispensing & Schedule H inventory.', allowed: [5], defaultMod: 5 },
+      lab_tech: { label: 'Lab & Radiology Tech', hint: 'Diagnostic queue & Global UHID vault sync.', allowed: [6], defaultMod: 6 }
+    };
+
+    const MODULE_NAMES = {
+      1:'SaaS Super Admin', 2:'Admin & Billing', 3:'Reception & Queue', 4:'Doctor Console',
+      5:'Pharmacy POS', 6:'Lab & Radiology', 7:'IPD Ward & Vault', 8:'Expenses & P&L',
+      9:'Settings & Migration', 10:'Patient Mobile'
+    };
+
+    let currentModule = 2;
+    let runningToken = 12;
+    let migrationRows = 45000;
+
+    function switchModule(modId) {
+      currentModule = modId;
+      document.querySelectorAll('.workspace-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('module-' + modId);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-mod-btn').forEach(btn => {
+        const id = Number(btn.getAttribute('data-module-btn'));
+        if (id === modId) {
+          btn.classList.add('bg-brand-teal-soft', 'text-light-primary');
+          btn.classList.remove('text-ink-secondary');
+        } else {
+          btn.classList.remove('bg-brand-teal-soft', 'text-light-primary');
+          btn.classList.add('text-ink-secondary');
+        }
+      });
+    }
+
+    function applyRole(roleKey) {
+      const cfg = ROLE_CONFIG[roleKey] || ROLE_CONFIG.hospital_admin;
+      document.getElementById('rbac-role-hint').textContent = cfg.hint;
+      document.getElementById('rbac-count-pill').textContent = cfg.allowed.length + '/10';
+      document.getElementById('header-role-badge').innerHTML =
+        '<span class="material-symbols-outlined" style="font-size: 15px;" aria-hidden="true">verified_user</span><span>Role: ' + cfg.label + '</span>';
+      const masked = [];
+      document.querySelectorAll('.nav-mod-btn').forEach(btn => {
+        const id = Number(btn.getAttribute('data-module-btn'));
+        if (cfg.allowed.includes(id)) btn.classList.remove('hidden');
+        else { btn.classList.add('hidden'); masked.push(MODULE_NAMES[id]); }
+      });
+      const box = document.getElementById('rbac-masked-box');
+      if (masked.length) { box.classList.remove('hidden'); document.getElementById('rbac-masked-list').textContent = masked.join(', '); }
+      else box.classList.add('hidden');
+      if (!cfg.allowed.includes(currentModule)) switchModule(cfg.defaultMod);
+    }
+
+    document.getElementById('role-switcher').addEventListener('change', e => applyRole(e.target.value));
+    document.querySelectorAll('.nav-mod-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchModule(Number(btn.getAttribute('data-module-btn'))));
+    });
+
+    function toggleFamilyPopover() {
+      document.getElementById('family-lookup-popover').classList.toggle('hidden');
+    }
+
+    function selectFamilyMember(name, ageGen, rel, uhid) {
+      document.getElementById('sidebar-active-patient').textContent = name + ' (' + ageGen + ')';
+      document.getElementById('sidebar-active-uhid').textContent = uhid + ' · ' + rel;
+      document.getElementById('family-lookup-popover').classList.add('hidden');
+      showToast('Linked ' + name + ' (' + uhid + ') to active session');
+    }
+
+    function advanceQueueToken() {
+      runningToken += 1;
+      const disp = document.getElementById('running-token-display');
+      if (disp) disp.textContent = '#' + runningToken;
+      showToast('Token #' + runningToken + ' called! Auto 1-Hour WhatsApp Alerts updated.');
+    }
+
+    function advanceMigration() {
+      migrationRows = Math.min(120000, migrationRows + 15000);
+      const pct = ((migrationRows / 120000) * 100).toFixed(1);
+      document.getElementById('migration-bar').style.width = pct + '%';
+      document.getElementById('migration-pct-label').textContent = pct + '%';
+      document.getElementById('migration-progress-label').textContent =
+        migrationRows.toLocaleString('en-IN') + ' / 1,20,000 rows processed in 500-row batches | 180 duplicate phones merged | Hot/Cold Archive tiered';
+      showToast('Chunked background worker processed +15,000 rows');
+    }
+
+    function switchSettingsTab(tab) {
+      document.querySelectorAll('.set-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('set-panel-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.set-tab-btn').forEach(b => {
+        b.className = 'set-tab-btn text-left px-3 py-2 rounded text-ink-secondary font-label text-label-sm hover:bg-light-surface-container';
+      });
+      document.getElementById('set-btn-' + tab).className = 'set-tab-btn text-left px-3 py-2 rounded bg-brand-teal-soft text-light-primary font-label text-label-sm';
+    }
+
+    function switchBillTab(tab) {
+      document.querySelectorAll('.bill-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('bill-panel-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.bill-tab-btn').forEach(b => {
+        b.className = b.getAttribute('data-bill-tab') === tab
+          ? 'bill-tab-btn px-4 py-2 rounded font-label text-label-lg bg-light-primary text-light-on-primary'
+          : 'bill-tab-btn px-4 py-2 rounded font-label text-label-lg text-ink-secondary hover:bg-light-surface-container';
+      });
+    }
+
+    function switchRxMode(mode) {
+      document.getElementById('rx-panel-ocr').classList.toggle('hidden', mode !== 'ocr');
+      document.getElementById('rx-panel-digital').classList.toggle('hidden', mode !== 'digital');
+      document.getElementById('rx-btn-ocr').className = mode === 'ocr' ? 'px-3 py-1.5 rounded bg-light-surface text-light-primary font-label text-label-lg' : 'px-3 py-1.5 rounded text-ink-secondary font-label text-label-lg';
+      document.getElementById('rx-btn-digital').className = mode === 'digital' ? 'px-3 py-1.5 rounded bg-light-surface text-light-primary font-label text-label-lg' : 'px-3 py-1.5 rounded text-ink-secondary font-label text-label-sm';
+    }
+
+    function switchMobileFamily(name, uhid, blood) {
+      document.getElementById('mob-name').textContent = name;
+      document.getElementById('mob-uhid').textContent = uhid;
+      document.getElementById('mob-blood').textContent = blood;
+      showToast('Switched Mobile Pass to ' + name + ' (' + uhid + ')');
+    }
+
+    function toggleDrawer(id) { document.getElementById(id)?.classList.toggle('hidden'); }
+    function updateWlColor(hex) { document.documentElement.style.setProperty('--wl-primary', hex); }
+    function updateWlPreview() {
+      const n = document.getElementById('wl-hosp-name').value || 'CityCare Multispecialty Hospital';
+      document.getElementById('header-hospital-name').textContent = n;
+    }
+
+    function addSupportEngineer() {
+      const name = document.getElementById('new-eng-name').value || 'New Engineer';
+      const scope = document.getElementById('new-eng-scope').value;
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td class="px-3 py-3 font-mono text-mono-sm text-light-primary">#418</td><td class="px-3 py-3"><p class="font-label text-label-lg">Assigned Queue</p><p class="font-body text-body-sm text-ink-muted">' + scope + '</p></td><td class="px-3 py-3 text-body-sm">' + name + '</td><td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Scoped · PII Locked</span></td>';
+      document.getElementById('support-ticket-body').prepend(tr);
+      showToast('Added ' + name + ' with zero-PII scoped access');
+    }
+
+    function refreshOtp() {
+      document.getElementById('patient-otp-code').textContent = Math.floor(100+Math.random()*900) + ' ' + Math.floor(100+Math.random()*900);
+      showToast('Refreshed 6-digit Doctor Access OTP');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('app-toast');
+      document.getElementById('app-toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    applyRole('hospital_admin');
+  </script>
+
+
+</body></html>

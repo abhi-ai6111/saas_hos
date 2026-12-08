@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All client traffic routes through the hardened MedOS Express API using Firebase Admin SDK.
+    // Direct client SDK access is locked down by default with tenant isolation.
+    match /tenants/{tenantId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.token.tenantId == tenantId;
+    }
+    match /global_patients/{uhid} {
+      allow read, write: if request.auth != null && request.auth.token.role in ['HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'DOCTOR', 'RECEPTIONIST'];
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MedOS Cloud",
+  "description": "Multi-tenant hospital SaaS workspace with Universal Family UHID, RBAC role simulation, hybrid AI-OCR EMR, pharmacy POS, lab diagnostics, IPD ward map, and P&L analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
