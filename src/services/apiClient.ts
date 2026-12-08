@@ -1,6 +1,8 @@
 import type {
+  AdmittedPatientForDischarge,
   AppointmentItem,
   DiagnosticOrder,
+  DischargeRecord,
   ExpenseRecord,
   FamilyMember,
   IpdLineItem,
@@ -9,11 +11,22 @@ import type {
   RbacPermissionRow,
   RoleKey,
   RxMedicine,
+  StaffMember,
   SupportTicket,
+  TakeHomeMed,
   TpaClaim,
   WardBed,
   WhiteLabelConfig,
 } from '../types/medos';
+import {
+  type BatchSyncResponse,
+  buildOptimisticOfflineResponse,
+  enqueueOfflineMutation,
+  isOfflineQueueableEndpoint,
+  type OfflineMutation,
+  registerOfflineSyncHandlers,
+  replayOfflineQueue,
+} from './offlineSyncQueue';
 
 const DEFAULT_API_BASE = '/api/v1';
 
@@ -51,6 +64,31 @@ export function setApiContext(opts: {
   if (opts.tenantId !== undefined) currentTenantId = opts.tenantId;
   if (opts.idToken !== undefined) firebaseIdToken = opts.idToken;
   if (opts.onError !== undefined) globalErrorNotifier = opts.onError;
+
+  registerOfflineSyncHandlers(executeSyncBatch, opts.onError || globalErrorNotifier || undefined);
+}
+
+async function executeSyncBatch(
+  mutations: OfflineMutation[],
+  tenantId: string,
+  actorRole: RoleKey
+): Promise<BatchSyncResponse> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'x-medos-role': actorRole || currentRole,
+    'x-medos-tenant': tenantId || currentTenantId,
+    ...(firebaseIdToken ? { Authorization: `Bearer ${firebaseIdToken}` } : {}),
+  };
+  const res = await fetch(`${getApiBaseUrl()}/sync/batch`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ mutations }),
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new ApiError(String(data.error || `Sync failed (${res.status})`), res.status);
+  }
+  return data as unknown as BatchSyncResponse;
 }
 
 async function request<T>(
@@ -59,6 +97,32 @@ async function request<T>(
 ): Promise<T> {
   const { suppressErrorToast, headers: customHeaders, body, ...rest } = options;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const method = (rest.method || 'GET').toUpperCase();
+  const canOfflineQueue = !isFormData && isOfflineQueueableEndpoint(endpoint, method);
+
+  const parseJsonPayload = (): Record<string, unknown> => {
+    if (typeof body === 'string') {
+      try {
+        return JSON.parse(body) as Record<string, unknown>;
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  };
+
+  // Immediate offline interception when browser is offline
+  if (canOfflineQueue && typeof navigator !== 'undefined' && !navigator.onLine) {
+    const payload = parseJsonPayload();
+    const queued = await enqueueOfflineMutation({
+      endpoint,
+      method: method as 'POST' | 'PATCH' | 'PUT',
+      payload,
+      tenantId: currentTenantId,
+      actorRole: currentRole,
+    });
+    return buildOptimisticOfflineResponse(endpoint, payload, queued) as T;
+  }
 
   const headers: Record<string, string> = {
     'x-medos-role': currentRole,
@@ -70,11 +134,34 @@ async function request<T>(
   };
 
   const url = `${getApiBaseUrl()}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
-  const res = await fetch(url, {
-    ...rest,
-    headers,
-    body,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...rest,
+      method,
+      headers,
+      body,
+    });
+  } catch (networkErr) {
+    // Intercept network timeout / Failed to fetch for critical counter writes
+    if (canOfflineQueue) {
+      const payload = parseJsonPayload();
+      const queued = await enqueueOfflineMutation({
+        endpoint,
+        method: method as 'POST' | 'PATCH' | 'PUT',
+        payload,
+        tenantId: currentTenantId,
+        actorRole: currentRole,
+      });
+      return buildOptimisticOfflineResponse(endpoint, payload, queued) as T;
+    }
+    const msg =
+      networkErr instanceof Error ? networkErr.message : 'Network error connecting to MedOS API';
+    if (!suppressErrorToast && globalErrorNotifier) {
+      globalErrorNotifier(msg);
+    }
+    throw networkErr;
+  }
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -175,6 +262,7 @@ export const medosApi = {
         supportAccessGranted?: boolean;
       };
       rbacMatrix: Array<RbacPermissionRow & { id: string }>;
+      staff: StaffMember[];
       auditLogs: AuditLogItem[];
     }>(`/tenants/${tenantId}`),
 
@@ -190,7 +278,7 @@ export const medosApi = {
     >
   ) =>
     request<{ tenant: WhiteLabelConfig }>(`/tenants/${tenantId}/settings`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify(payload),
     }),
 
@@ -211,12 +299,22 @@ export const medosApi = {
 
   createStaff: (
     tenantId: string,
-    payload: { name: string; email: string; role: string; pin: string }
+    payload: { name: string; email: string; role: string; pin: string; hprDoctorId?: string }
   ) =>
-    request<{ staff: { id: string; name: string; email: string; role: string } }>(
-      `/tenants/${tenantId}/staff`,
+    request<{ staff: StaffMember }>(`/tenants/${tenantId}/staff`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateStaff: (
+    tenantId: string,
+    staffId: string,
+    payload: { name?: string; role?: string; hprDoctorId?: string }
+  ) =>
+    request<{ staff: StaffMember }>(
+      `/tenants/${tenantId}/staff/${encodeURIComponent(staffId)}`,
       {
-        method: 'POST',
+        method: 'PATCH',
         body: JSON.stringify(payload),
       }
     ),
@@ -236,11 +334,26 @@ export const medosApi = {
     ageGender: string;
     relation: string;
     bloodGroup: string;
+    allergy?: string;
+    abhaNumber?: string;
+    abhaAddress?: string;
   }) =>
     request<{ member: HydratedPatient; qrPayload: string }>('/patients/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  updatePatientAbdm: (
+    uhid: string,
+    payload: { abhaNumber?: string; abhaAddress?: string }
+  ) =>
+    request<{ patient: HydratedPatient; abdmVerified: boolean }>(
+      `/patients/${encodeURIComponent(uhid)}/abdm`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   requestPatientOtp: (uhid: string) =>
     request<{ uhid: string; otpSent: boolean; provider: string; devOtpPreview?: string }>(
@@ -301,18 +414,21 @@ export const medosApi = {
     paymentMode: string;
     fee: number;
   }) =>
-    request<{ token: QueueToken; receipt: OpdReceipt }>('/opd/tokens', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    request<{ token: QueueToken; receipt: OpdReceipt; offlineQueued?: boolean; tempLocalId?: string }>(
+      '/opd/tokens',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   recordTokenVitals: (
     tokenNumber: number,
     vitals: { bp: string; temp: string; spo2: string; wt?: string }
   ) =>
-    request<{ token: QueueToken }>(`/opd/tokens/${tokenNumber}/vitals`, {
-      method: 'PATCH',
-      body: JSON.stringify(vitals),
+    request<{ token: QueueToken; offlineQueued?: boolean; tempLocalId?: string }>('/opd/vitals', {
+      method: 'POST',
+      body: JSON.stringify({ tokenNumber, ...vitals }),
     }),
 
   advanceNextToken: (actualConsultMinutes = 8) =>
@@ -325,6 +441,17 @@ export const medosApi = {
       body: JSON.stringify({ actualConsultMinutes }),
     }),
 
+  createAppointment: (payload: {
+    patientName: string;
+    uhid?: string;
+    time: string;
+    channel: string;
+  }) =>
+    request<{ appointment: AppointmentItem }>('/opd/appointments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   toggleAppointmentCheckIn: (aptId: string) =>
     request<{ appointment: AppointmentItem }>(`/opd/appointments/${encodeURIComponent(aptId)}/check-in`, {
       method: 'PATCH',
@@ -335,6 +462,7 @@ export const medosApi = {
     request<{
       strictDoctorIsolation: boolean;
       doctorId: string | null;
+      doctorHprId?: string | null;
       patients: HydratedPatient[];
     }>('/emr/patients'),
 
@@ -414,7 +542,9 @@ export const medosApi = {
       grandTotal?: number;
       pushedAmount?: number;
       scheduleHLogged: number;
-    }>('/pharmacy/checkout', {
+      offlineQueued?: boolean;
+      tempLocalId?: string;
+    }>('/pharmacy/dispense', {
       method: 'POST',
       body: JSON.stringify({ mode, uhid, orderType }),
     }),
@@ -449,7 +579,7 @@ export const medosApi = {
 
   admitIpdPatient: (
     bedId: string,
-    payload: { patientName: string; uhid: string; doctor: string }
+    payload: { patientName: string; uhid: string; doctor: string; dailyRate?: number; admissionReason?: string }
   ) =>
     request<{ bed: WardBed }>(`/ipd/beds/${encodeURIComponent(bedId)}/admit`, {
       method: 'POST',
@@ -457,13 +587,10 @@ export const medosApi = {
     }),
 
   saveIpdRoundNote: (bedId: string, note: string) =>
-    request<{ bed: WardBed & { nursingNote?: string } }>(
-      `/ipd/beds/${encodeURIComponent(bedId)}/rounds`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ note }),
-      }
-    ),
+    request<{ bed: WardBed }>(`/ipd/beds/${encodeURIComponent(bedId)}/rounds`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
+    }),
 
   uploadIpdVaultDoc: (bedId: string, file: File) => {
     const form = new FormData();
@@ -477,17 +604,61 @@ export const medosApi = {
     );
   },
 
+  // Module 11: Discharge Management
+  getDischargeOverview: () =>
+    request<{
+      admittedPatients: AdmittedPatientForDischarge[];
+      completedDischarges: DischargeRecord[];
+    }>('/discharge/overview'),
+
+  completeDischarge: (payload: {
+    bedId: string;
+    uhid: string;
+    patientName: string;
+    attendingDoctor: string;
+    dischargeType: DischargeRecord['dischargeType'];
+    dischargeDate: string;
+    conditionAtDischarge: DischargeRecord['conditionAtDischarge'];
+    vitals: { bp: string; pulse: string; temp: string; spo2: string };
+    finalDiagnosis: string;
+    icdCode?: string;
+    chiefComplaints?: string;
+    hospitalCourse: string;
+    proceduresPerformed?: string;
+    takeHomeMeds: TakeHomeMed[];
+    dietAndActivity?: string;
+    emergencyWarnings?: string;
+    followUpDate?: string;
+    followUpDoctor?: string;
+    clearance: DischargeRecord['clearance'];
+    pushMedsToPharmacy: boolean;
+  }) =>
+    request<{ discharge: DischargeRecord; bedReleased: string }>('/discharge', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   // Module 2: Multi-Stage Billing Engine
-  getBillingSummary: () =>
+  getBillingSummary: (uhid?: string) =>
     request<{
       kpis: {
         todayRevenue: number;
+        opdRevenue?: number;
+        ipdRevenue?: number;
+        pharmacyRevenue?: number;
         occupiedBeds: number;
         totalBeds: number;
         activeStaff: number;
         pendingTpaAmount: number;
         pendingTpaCount: number;
       };
+      activeIpdPatient: {
+        uhid: string;
+        patientName: string;
+        bedId: string;
+        doctor: string;
+        dayCount: number;
+      } | null;
       opdReceipts: OpdReceipt[];
       ipdItems: IpdLineItem[];
       ipdTotals: {
@@ -500,10 +671,35 @@ export const medosApi = {
         settled: boolean;
       };
       tpaClaims: TpaClaim[];
-    }>('/billing/summary'),
+    }>(`/billing/summary${uhid ? `?uhid=${encodeURIComponent(uhid)}` : ''}`),
+
+  addIpdCharge: (payload: {
+    uhid: string;
+    particulars: string;
+    details?: string;
+    qtyLabel?: string;
+    rate?: number | null;
+    total: number;
+  }) =>
+    request<{ item: IpdLineItem }>('/billing/ipd/charges', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   settleIpdBill: (payload: { uhid: string; upi: number; cash: number; card: number }) =>
     request<{ settlement: { receiptNumber: string; netPayable: number } }>('/billing/ipd/settle', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createTpaClaim: (payload: {
+    patientName: string;
+    uhid?: string;
+    bed: string;
+    provider: string;
+    approvedAmount: number;
+  }) =>
+    request<{ claim: TpaClaim }>('/billing/tpa', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -567,4 +763,44 @@ export const medosApi = {
       method: 'POST',
       body: JSON.stringify({ chunkRows }),
     }),
+
+  // Upgrade 1: Manual Offline Queue Sync Trigger
+  triggerOfflineSync: () => replayOfflineQueue(),
+
+  // Upgrade 3: 1-Click Full Hospital Data Export (Hospital Admin Exclusive)
+  getTenantExportStatus: (tenantId = 'citycare') =>
+    request<{
+      canExport: boolean;
+      totalExports: number;
+      lastExportedAt: string | null;
+      lastExportedBy: string | null;
+      lastAction: string | null;
+    }>(`/tenants/${encodeURIComponent(tenantId)}/export/status`, {
+      suppressErrorToast: true,
+    }),
+
+  downloadTenantExport: async (
+    tenantId = 'citycare',
+    format: 'zip' | 'json' | 'csv' = 'zip'
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const headers: Record<string, string> = {
+      'x-medos-role': currentRole,
+      'x-medos-tenant': currentTenantId,
+      ...(firebaseIdToken ? { Authorization: `Bearer ${firebaseIdToken}` } : {}),
+    };
+    const url = `${getApiBaseUrl()}/tenants/${encodeURIComponent(tenantId)}/export?format=${encodeURIComponent(format)}`;
+    const res = await fetch(url, { method: 'GET', headers });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      const errMsg = String(data.error || `Export failed (${res.status})`);
+      if (globalErrorNotifier) globalErrorNotifier(errMsg);
+      throw new ApiError(errMsg, res.status, data.code ? String(data.code) : undefined);
+    }
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename =
+      match?.[1] || `medos_${tenantId}_export.${format === 'zip' ? 'zip' : format}`;
+    const blob = await res.blob();
+    return { blob, filename };
+  },
 };

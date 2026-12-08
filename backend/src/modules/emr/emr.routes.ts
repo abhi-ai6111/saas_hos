@@ -21,7 +21,7 @@ const upload = multer({
 const consultationSchema = z.object({
   uhid: z.string().min(3),
   patientName: z.string().min(2),
-  phone: z.string().default('+91 98765 43210'),
+  phone: z.string().default(''),
   diagnosis: z.string().max(400).default('Clinical Consultation'),
   medicines: z.array(
     z.object({
@@ -51,12 +51,25 @@ emrRouter.get(
       patients = patients.filter((p) => p.assignedDoctorId === doctorFilter.doctorId);
     }
 
+    const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
+    const staffList = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/staff`);
+    const activeDoctorStaff = staffList.find(
+      (s) =>
+        String(s.role || '').toLowerCase().includes('doctor') &&
+        Boolean(s.hprDoctorId)
+    );
+
     const hydrated = patients.map((p) => ({
       id: String(p.id || p.uhid),
       uhid: String(p.uhid),
       name: p.nameEncrypted ? decryptField(String(p.nameEncrypted)) : String(p.name || ''),
+      phone: p.phoneEncrypted ? decryptField(String(p.phoneEncrypted)) : String(p.phone || ''),
       ageGender: String(p.ageGender || ''),
       relation: String(p.relation || ''),
+      bloodGroup: String(p.bloodGroup || ''),
+      abhaNumber: p.abhaNumberEncrypted ? decryptField(String(p.abhaNumberEncrypted)) : undefined,
+      abhaAddress: p.abhaAddress ? String(p.abhaAddress) : undefined,
+      abdmVerified: Boolean(p.abhaNumberEncrypted || p.abhaAddress),
       allergy: p.allergyEncrypted ? decryptField(String(p.allergyEncrypted)) : undefined,
       vitals: p.vitals,
       assignedDoctorId: p.assignedDoctorId,
@@ -64,11 +77,13 @@ emrRouter.get(
       clinicalNotes: p.clinicalNotesEncrypted
         ? decryptField(String(p.clinicalNotesEncrypted))
         : '',
+      timeline: Array.isArray(p.timeline) ? p.timeline : [],
     }));
 
     res.json({
       strictDoctorIsolation: Boolean(doctorFilter.doctorId),
       doctorId: doctorFilter.doctorId || null,
+      doctorHprId: activeDoctorStaff?.hprDoctorId ? String(activeDoctorStaff.hprDoctorId) : null,
       patients: hydrated,
     });
   }
@@ -87,9 +102,13 @@ emrRouter.post(
   upload.single('image'),
   async (req, res) => {
     const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
-    const uhid = String(req.body?.uhid || 'MED-2026-00102').replace(/[^a-zA-Z0-9_-]/g, '');
-    const patientName = String(req.body?.patientName || 'Lakshmi Devi');
-    const phone = String(req.body?.phone || '+91 98765 43210');
+    const uhid = String(req.body?.uhid || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const patientName = String(req.body?.patientName || '').trim();
+    const phone = String(req.body?.phone || '').trim();
+    if (!uhid || !patientName) {
+      res.status(400).json({ error: 'Select a patient before scanning a prescription.' });
+      return;
+    }
 
     let base64Image = '';
     let mimeType = 'image/jpeg';
@@ -264,6 +283,29 @@ emrRouter.post(
         createdAt: new Date().toISOString(),
       };
       await db.setDoc(`tenants/${tenantId}/lab_orders`, labId, createdLabOrder);
+    }
+
+    // Also append consultation summary to patient's Unified Health Timeline
+    const existingPatient = await db.getDoc<Record<string, unknown>>('global_patients', parsed.data.uhid);
+    if (existingPatient) {
+      const tenant = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
+      const hospitalName = String(tenant?.hospitalName || 'MedOS Hospital');
+      const timeline = Array.isArray(existingPatient.timeline)
+        ? [...(existingPatient.timeline as unknown[])]
+        : [];
+      timeline.unshift({
+        id: `tl-rx-${Date.now()}`,
+        dateLabel: `Today · ${hospitalName}`,
+        hospital: hospitalName,
+        title: `Consultation: ${parsed.data.diagnosis}${
+          parsed.data.medicines.length > 0 ? ` (${parsed.data.medicines.length} medicines)` : ''
+        }`,
+        category: 'Rx',
+      });
+      await db.updateDoc('global_patients', parsed.data.uhid, {
+        clinicalNotesEncrypted: encryptField(parsed.data.diagnosis),
+        timeline,
+      });
     }
 
     res.status(201).json({

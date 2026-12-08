@@ -16,9 +16,9 @@ const FEFO_INVENTORY = [
 
 const addOrderSchema = z.object({
   orderType: z.enum(['OPD', 'IPD', 'WALKIN']).default('OPD'),
-  uhid: z.string().default('MED-2026-00102'),
-  phone: z.string().default('+91 98765 43210'),
-  patientName: z.string().default('Lakshmi Devi'),
+  uhid: z.string().default('WALK-IN'),
+  phone: z.string().default(''),
+  patientName: z.string().default('Walk-In Customer'),
   name: z.string().min(2).default('Tab. Paracetamol 500mg (Dolo)'),
   strips: z.number().int().min(0).default(1),
   looseTabs: z.number().int().min(0).default(0),
@@ -84,10 +84,7 @@ pharmacyRouter.get(
         sgst,
         grandTotal,
       },
-      nearExpiryAlerts: [
-        { name: 'Inj. Ceftriaxone 1g', batch: 'CF25-882', exp: '01/27', daysLeft: 42 },
-        { name: 'Syp. Azee 200mg', batch: 'AZ25-311', exp: '02/27', daysLeft: 57 },
-      ],
+      nearExpiryAlerts: [],
     });
   }
 );
@@ -228,27 +225,173 @@ pharmacyRouter.post(
     }
 
     if (parsed.data.mode === 'PUSH_TO_IPD') {
+      const beds = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/ipd_beds`);
+      const targetBed =
+        beds.find((b) => b.status === 'Occupied' && String(b.uhid) === parsed.data.uhid) ||
+        beds.find((b) => b.status === 'Occupied');
+      const targetUhid = targetBed ? String(targetBed.uhid) : parsed.data.uhid;
+      const ipdPharmId = `ipd-pharm-${targetUhid}`;
       const existingIpdPharm = await db.getDoc<Record<string, unknown>>(
         `tenants/${tenantId}/ipd_bill_items`,
-        'ipd-3'
+        ipdPharmId
       );
-      const nextTotal = Number(existingIpdPharm?.total || 14850) + Math.round(grandTotal);
-      await db.updateDoc(`tenants/${tenantId}/ipd_bill_items`, 'ipd-3', {
-        total: nextTotal,
-        qtyLabel: `${14 + items.length} Items`,
-        updatedAt: new Date().toISOString(),
-      });
+      const nextTotal = Number(existingIpdPharm?.total || 0) + Math.round(grandTotal);
+      await db.setDoc(
+        `tenants/${tenantId}/ipd_bill_items`,
+        ipdPharmId,
+        {
+          id: ipdPharmId,
+          uhid: targetUhid,
+          particulars: 'Pharmacy IPD Orders',
+          details: items.map((i) => String(i.name)).slice(0, 3).join(', ') || 'Ward Medicines + GST',
+          qtyLabel: `${items.length} Items`,
+          rate: null,
+          total: nextTotal,
+          updatedAt: new Date().toISOString(),
+        },
+        true
+      );
 
-      const icuBed = await db.getDoc<Record<string, unknown>>(
-        `tenants/${tenantId}/ipd_beds`,
-        'ICU-04'
-      );
-      if (icuBed) {
-        await db.updateDoc(`tenants/${tenantId}/ipd_beds`, 'ICU-04', {
-          runningBill: Number(icuBed.runningBill || 79250) + Math.round(grandTotal),
+      if (targetBed) {
+        await db.updateDoc(`tenants/${tenantId}/ipd_beds`, String(targetBed.bedId), {
+          runningBill: Number(targetBed.runningBill || 0) + Math.round(grandTotal),
         });
       }
 
+      res.json({
+        mode: 'PUSH_TO_IPD',
+        pushedAmount: grandTotal,
+        updatedIpdPharmacyTotal: nextTotal,
+        scheduleHLogged: scheduleHItems.length,
+      });
+      return;
+    }
+
+    const invoiceId = `PHM-GST-${Date.now().toString().slice(-6)}`;
+    await db.setDoc(`tenants/${tenantId}/pharmacy_invoices`, invoiceId, {
+      id: invoiceId,
+      uhid: parsed.data.uhid,
+      grandTotal,
+      itemCount: items.length,
+      createdAt: new Date().toISOString(),
+    });
+
+    res.json({
+      mode: 'COLLECT_PAYMENT',
+      invoiceId,
+      grandTotal,
+      scheduleHLogged: scheduleHItems.length,
+    });
+  }
+);
+
+/**
+ * POST /api/v1/pharmacy/dispense
+ * Stock-verified dispensing endpoint (supports offline sync replay & detects 409 stock depletion conflicts).
+ */
+pharmacyRouter.post(
+  '/dispense',
+  blockSaasSupportClinicalAccess,
+  requireRoles('PHARMACIST', 'HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN'),
+  async (req, res) => {
+    const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
+    const parsed = checkoutSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid dispense payload' });
+      return;
+    }
+
+    let items = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`);
+    if (parsed.data.orderType !== 'ALL') {
+      items = items.filter(
+        (i) => String(i.orderType || 'OPD').toUpperCase() === parsed.data.orderType
+      );
+    }
+
+    // Verify FEFO batch stock before dispensing
+    for (const item of items) {
+      const requestedUnits = Number(item.strips || 0) * 10 + Number(item.looseTabs || 0);
+      const availableUnits = Number(item.stockUnits ?? 120);
+      if (requestedUnits > availableUnits) {
+        res.status(409).json({
+          error: `Batch stock depleted for ${String(item.name)} (Batch ${String(item.batch)}): requested ${requestedUnits} units, only ${availableUnits} left.`,
+          code: 'STOCK_DEPLETED_CONFLICT',
+          itemId: item.id,
+          batch: item.batch,
+        });
+        return;
+      }
+    }
+
+    // Deduct stock units cleanly
+    for (const item of items) {
+      const requestedUnits = Number(item.strips || 0) * 10 + Number(item.looseTabs || 0);
+      const availableUnits = Number(item.stockUnits ?? 120);
+      await db.updateDoc(`tenants/${tenantId}/pharmacy_orders`, String(item.id), {
+        stockUnits: Math.max(0, availableUnits - requestedUnits),
+        dispensed: true,
+        dispensedAt: new Date().toISOString(),
+      });
+    }
+
+    const subtotal = items.reduce(
+      (sum, item) =>
+        sum +
+        Number(item.strips || 0) * Number(item.unitStripPrice || 0) +
+        Number(item.looseTabs || 0) * Number(item.unitTabPrice || 0),
+      0
+    );
+    const grandTotal = Math.round(subtotal * 1.12 * 100) / 100;
+
+    const scheduleHItems = items.filter((i) => String(i.schedule || '').startsWith('Schedule H'));
+    if (scheduleHItems.length > 0) {
+      await db.setDoc(`tenants/${tenantId}/schedule_h_register`, `sch-${Date.now()}`, {
+        uhid: parsed.data.uhid,
+        dispensedBy: req.auth?.email,
+        mode: parsed.data.mode,
+        drugs: scheduleHItems.map((i) => ({
+          name: i.name,
+          batch: i.batch,
+          exp: i.exp,
+          strips: i.strips,
+          looseTabs: i.looseTabs,
+        })),
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (parsed.data.mode === 'PUSH_TO_IPD') {
+      const beds = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/ipd_beds`);
+      const targetBed =
+        beds.find((b) => b.status === 'Occupied' && String(b.uhid) === parsed.data.uhid) ||
+        beds.find((b) => b.status === 'Occupied');
+      const targetUhid = targetBed ? String(targetBed.uhid) : parsed.data.uhid;
+      const ipdPharmId = `ipd-pharm-${targetUhid}`;
+      const existingIpdPharm = await db.getDoc<Record<string, unknown>>(
+        `tenants/${tenantId}/ipd_bill_items`,
+        ipdPharmId
+      );
+      const nextTotal = Number(existingIpdPharm?.total || 0) + Math.round(grandTotal);
+      await db.setDoc(
+        `tenants/${tenantId}/ipd_bill_items`,
+        ipdPharmId,
+        {
+          id: ipdPharmId,
+          uhid: targetUhid,
+          particulars: 'Pharmacy IPD Orders',
+          details: items.map((i) => String(i.name)).slice(0, 3).join(', ') || 'Ward Medicines + GST',
+          qtyLabel: `${items.length} Items`,
+          rate: null,
+          total: nextTotal,
+          updatedAt: new Date().toISOString(),
+        },
+        true
+      );
+      if (targetBed) {
+        await db.updateDoc(`tenants/${tenantId}/ipd_beds`, String(targetBed.bedId), {
+          runningBill: Number(targetBed.runningBill || 0) + Math.round(grandTotal),
+        });
+      }
       res.json({
         mode: 'PUSH_TO_IPD',
         pushedAmount: grandTotal,

@@ -19,18 +19,28 @@ const createExpenseSchema = z.object({
   date: z.string().max(30).optional(),
 });
 
-// Enforce Hospital Admin Exclusive Lock on EVERY route in this module (403 Forbidden for all other roles)
+// Enforce Hospital Admin Exclusive Lock on EVERY route in this module (403 for all other roles)
 expensesRouter.use(requireHospitalAdminOnly);
 
 /**
  * GET /api/v1/tenants/:id/expenses/analytics
- * Real monthly Revenue vs. Expense aggregation, category breakdown, and live expense ledger.
+ * Computes live Revenue vs. Expense aggregation strictly from real OPD, Pharmacy, IPD, and Expense records.
  */
 expensesRouter.get('/:id/expenses/analytics', async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
-  const expenses = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/expenses`);
 
-  const monthlyRevenue = 1840000;
+  const [expenses, opdReceipts, pharmacyInvoices, ipdSettlements] = await Promise.all([
+    db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/expenses`),
+    db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/opd_receipts`),
+    db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_invoices`),
+    db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/ipd_settlements`),
+  ]);
+
+  const monthlyRevenue = Math.round(
+    opdReceipts.reduce((sum, r) => sum + Number(r.amount || 0), 0) +
+      pharmacyInvoices.reduce((sum, p) => sum + Number(p.grandTotal || 0), 0) +
+      ipdSettlements.reduce((sum, s) => sum + Number(s.paidSum || 0), 0)
+  );
   const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const netProfit = monthlyRevenue - totalExpenses;
 
@@ -46,45 +56,52 @@ expensesRouter.get('/:id/expenses/analytics', async (req, res) => {
     categoryTotals[cat] = (categoryTotals[cat] || 0) + Number(exp.amount || 0);
   }
 
-  const safeTotal = totalExpenses || 1;
-  const breakdown = [
-    { label: 'Salaries', pct: Math.round(((categoryTotals['Salaries'] || 0) / safeTotal) * 100) },
-    {
-      label: 'Pharmacy Stock',
-      pct: Math.round(((categoryTotals['Pharmacy Stock'] || 0) / safeTotal) * 100),
-    },
-    {
-      label: 'Rent & Utilities',
-      pct: Math.round(((categoryTotals['Rent & Utilities'] || 0) / safeTotal) * 100),
-    },
-    {
-      label: 'Lab & Equipment',
-      pct: Math.max(
-        0,
-        100 -
-          Math.round(((categoryTotals['Salaries'] || 0) / safeTotal) * 100) -
-          Math.round(((categoryTotals['Pharmacy Stock'] || 0) / safeTotal) * 100) -
-          Math.round(((categoryTotals['Rent & Utilities'] || 0) / safeTotal) * 100)
-      ),
-    },
-  ];
+  const breakdown =
+    totalExpenses === 0
+      ? []
+      : [
+          { label: 'Salaries', pct: Math.round(((categoryTotals['Salaries'] || 0) / totalExpenses) * 100) },
+          {
+            label: 'Pharmacy Stock',
+            pct: Math.round(((categoryTotals['Pharmacy Stock'] || 0) / totalExpenses) * 100),
+          },
+          {
+            label: 'Rent & Utilities',
+            pct: Math.round(((categoryTotals['Rent & Utilities'] || 0) / totalExpenses) * 100),
+          },
+          {
+            label: 'Lab & Equipment',
+            pct: Math.max(
+              0,
+              Math.round(
+                (((categoryTotals['Lab Reagents'] || 0) + (categoryTotals['Equipment & Misc'] || 0)) /
+                  totalExpenses) *
+                  100
+              )
+            ),
+          },
+        ].filter((b) => b.pct > 0);
 
-  const currentExpLakhs = Math.round((totalExpenses / 100000) * 10) / 10;
-  const monthlyTrend = [
-    { month: 'Oct', rev: 13.8, exp: 7.4 },
-    { month: 'Nov', rev: 14.9, exp: 7.9 },
-    { month: 'Dec', rev: 15.6, exp: 8.1 },
-    { month: 'Jan', rev: 16.4, exp: 8.4 },
-    { month: 'Feb', rev: 17.2, exp: 8.6 },
-    { month: 'Mar', rev: 18.4, exp: currentExpLakhs },
-  ];
+  const currentMonthLabel = new Date().toLocaleDateString('en-IN', { month: 'short' });
+  const monthlyTrend =
+    monthlyRevenue === 0 && totalExpenses === 0
+      ? []
+      : [
+          {
+            month: currentMonthLabel,
+            rev: Math.round((monthlyRevenue / 100000) * 100) / 100,
+            exp: Math.round((totalExpenses / 100000) * 100) / 100,
+            revAmount: monthlyRevenue,
+            expAmount: totalExpenses,
+          },
+        ];
 
   res.json({
     summary: {
       monthlyRevenue,
       totalExpenses,
       netProfit,
-      pendingVendorBills: 112000,
+      pendingVendorBills: 0,
     },
     monthlyTrend,
     breakdown,
@@ -94,13 +111,13 @@ expensesRouter.get('/:id/expenses/analytics', async (req, res) => {
 
 /**
  * POST /api/v1/tenants/:id/expenses
- * Logs a new hospital expense with optional receipt image/PDF upload to Firebase Storage.
+ * Logs a new hospital expense with optional receipt upload.
  */
 expensesRouter.post('/:id/expenses', upload.single('receipt'), async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
   const parsed = createExpenseSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid expense payload', details: parsed.error.flatten() });
+    res.status(400).json({ error: 'Enter a valid vendor name, category, and amount.' });
     return;
   }
 
@@ -145,7 +162,7 @@ expensesRouter.delete('/:id/expenses/:expenseId', async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
   const deleted = await db.deleteDoc(`tenants/${tenantId}/expenses`, req.params.expenseId);
   if (!deleted) {
-    res.status(404).json({ error: 'Expense not found' });
+    res.status(404).json({ error: 'Expense entry not found' });
     return;
   }
   res.json({ deleted: true, id: req.params.expenseId });

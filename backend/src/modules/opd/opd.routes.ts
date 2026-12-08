@@ -15,7 +15,7 @@ const issueTokenSchema = z.object({
   uhid: z.string().min(3),
   patientName: z.string().min(2),
   ageGender: z.string().min(2),
-  phone: z.string().default('+91 98765 43210'),
+  phone: z.string().default(''),
   doctor: z.string().min(2),
   department: z.string().optional(),
   paymentMode: z.string().default('UPI QR'),
@@ -46,10 +46,10 @@ opdRouter.get('/queue', blockSaasSupportClinicalAccess, async (req, res) => {
 
   const meta =
     (await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_meta`, 'queue_state')) || {
-      runningToken: 12,
+      runningToken: 0,
       avgMinutesPerPatient: 8,
-      completedCount: 11,
-      doctorName: 'Dr. Rajesh Sharma',
+      completedCount: 0,
+      doctorName: '',
     };
 
   let tokens = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/opd_queue`);
@@ -88,14 +88,14 @@ opdRouter.post(
 
     const meta =
       (await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_meta`, 'queue_state')) || {
-        runningToken: 12,
+        runningToken: 0,
         avgMinutesPerPatient: 8,
       };
     const existingTokens = await db.listCollection<Record<string, unknown>>(
       `tenants/${tenantId}/opd_queue`
     );
 
-    const runningToken = Number(meta.runningToken || 12);
+    const runningToken = Number(meta.runningToken || 0);
     const avgMins = Number(meta.avgMinutesPerPatient || 8);
     const maxToken = existingTokens.reduce(
       (max, t) => Math.max(max, Number(t.tokenNumber || 0)),
@@ -194,6 +194,40 @@ opdRouter.patch(
 );
 
 /**
+ * POST /api/v1/opd/vitals
+ * Offline-compatible vitals capture endpoint accepting { tokenNumber, bp, temp, spo2, wt }.
+ */
+opdRouter.post(
+  '/vitals',
+  requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'RECEPTIONIST', 'NURSE', 'DOCTOR'),
+  async (req, res) => {
+    const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
+    const tokenNum = Number(req.body?.tokenNumber);
+    const parsed = vitalsSchema.safeParse(req.body);
+    if (!Number.isFinite(tokenNum) || !parsed.success) {
+      res.status(400).json({ error: 'Invalid vitals payload (tokenNumber, bp, temp, spo2 required)' });
+      return;
+    }
+
+    const tokenId = `tok-${tokenNum}`;
+    const ok = await db.updateDoc(`tenants/${tenantId}/opd_queue`, tokenId, {
+      bp: parsed.data.bp,
+      temp: parsed.data.temp,
+      spo2: parsed.data.spo2,
+      wt: parsed.data.wt || '64kg',
+      vitalsRecordedAt: new Date().toISOString(),
+    });
+    if (!ok) {
+      res.status(404).json({ error: `Token #${tokenNum} not found` });
+      return;
+    }
+
+    const updated = await db.getDoc(`tenants/${tenantId}/opd_queue`, tokenId);
+    res.json({ token: updated });
+  }
+);
+
+/**
  * POST /api/v1/opd/next-token
  * Dynamic Rolling Queue Engine:
  * 1. Advances runningToken and recalculates doctor average consultation speed.
@@ -209,14 +243,14 @@ opdRouter.post(
 
     const meta =
       (await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_meta`, 'queue_state')) || {
-        runningToken: 12,
+        runningToken: 0,
         avgMinutesPerPatient: 8,
-        completedCount: 11,
+        completedCount: 0,
       };
 
-    const prevRunning = Number(meta.runningToken || 12);
+    const prevRunning = Number(meta.runningToken || 0);
     const prevAvg = Number(meta.avgMinutesPerPatient || 8);
-    const completedCount = Number(meta.completedCount || 11) + 1;
+    const completedCount = Number(meta.completedCount || 0) + 1;
 
     // Exponentially smoothed rolling consultation speed
     const newAvg = Math.max(

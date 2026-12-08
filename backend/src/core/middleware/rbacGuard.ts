@@ -129,7 +129,7 @@ export function requireRoles(...allowedRoles: BackendRole[]) {
     }
     if (!allowedRoles.includes(req.auth.role)) {
       res.status(403).json({
-        error: `Access denied for role ${req.auth.role}. Required: ${allowedRoles.join(', ')}`,
+        error: 'You do not have permission to perform this action with your current role.',
         code: 'RBAC_FORBIDDEN',
       });
       return;
@@ -143,12 +143,12 @@ export function requireRoles(...allowedRoles: BackendRole[]) {
  */
 export function requireHospitalAdminOnly(req: Request, res: Response, next: NextFunction): void {
   if (!req.auth) {
-    res.status(401).json({ error: 'Unauthenticated request' });
+    res.status(401).json({ error: 'Please sign in to continue.' });
     return;
   }
   if (req.auth.role !== 'HOSPITAL_ADMIN') {
     res.status(403).json({
-      error: 'Hospital Expenses & P&L is strictly restricted to HOSPITAL_ADMIN.',
+      error: 'Expenses & Financial Reports are restricted to Hospital Administrators only.',
       code: 'EXPENSES_ADMIN_ONLY',
     });
     return;
@@ -157,7 +157,7 @@ export function requireHospitalAdminOnly(req: Request, res: Response, next: Next
 }
 
 /**
- * Blocks SaaS Support Agents from reading/mutating patient clinical notes or EMR data.
+ * Blocks Support Agents from reading/mutating patient clinical notes or EMR data.
  */
 export function blockSaasSupportClinicalAccess(
   req: Request,
@@ -166,7 +166,7 @@ export function blockSaasSupportClinicalAccess(
 ): void {
   if (req.auth?.role === 'SAAS_SUPPORT') {
     res.status(403).json({
-      error: 'SaaS Support Agents have zero-PII config-only access. Clinical records are strictly masked.',
+      error: 'Support accounts have setup-only access. Patient medical records remain private.',
       code: 'SUPPORT_PII_MASKED',
     });
     return;

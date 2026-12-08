@@ -1,4 +1,4 @@
-export type ModuleId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type ModuleId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
 export type RoleKey =
   | 'hospital_admin'
@@ -28,6 +28,9 @@ export interface FamilyMember {
   uhid: string;
   bloodGroup: string;
   phone: string;
+  abhaNumber?: string;
+  abhaAddress?: string;
+  abdmVerified?: boolean;
   allergy?: string;
   wardBed?: string;
   vitals: {
@@ -36,6 +39,16 @@ export interface FamilyMember {
     spo2: string;
     weight: string;
   };
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  hprDoctorId?: string;
+  abdmVerified?: boolean;
+  createdAt?: string;
 }
 
 export interface SupportTicket {
@@ -69,6 +82,7 @@ export interface IpdLineItem {
 export interface TpaClaim {
   claimId: string;
   patientName: string;
+  uhid?: string;
   bed: string;
   provider: string;
   status: 'Approved' | 'Pre-Auth Review' | 'Query Raised';
@@ -92,6 +106,7 @@ export interface QueueToken {
 export interface AppointmentItem {
   id: string;
   patientName: string;
+  uhid?: string;
   time: string;
   channel: string;
   checkedIn: boolean;
@@ -111,6 +126,9 @@ export interface RxMedicine {
   gstPct: number;
   unitStripPrice: number;
   unitTabPrice: number;
+  uhid?: string;
+  patientName?: string;
+  orderType?: string;
 }
 
 export interface DiagnosticOrder {
@@ -125,6 +143,15 @@ export interface DiagnosticOrder {
   wbc?: string;
   crp?: string;
   hasXray?: boolean;
+  reportUrl?: string;
+  reportFileName?: string;
+}
+
+export interface WardVaultDoc {
+  id: string;
+  fileName: string;
+  publicUrl: string;
+  uploadedAt: string;
 }
 
 export interface WardBed {
@@ -136,6 +163,78 @@ export interface WardBed {
   uhid?: string;
   doctor?: string;
   runningBill?: number;
+  nursingNote?: string;
+  admissionReason?: string;
+  admittedAt?: string;
+  vaultDocuments?: WardVaultDoc[];
+}
+
+export interface TakeHomeMed {
+  name: string;
+  dose: string;
+  duration: string;
+  instructions: string;
+}
+
+export interface AdmittedPatientForDischarge {
+  bedId: string;
+  wardType: string;
+  uhid: string;
+  patientName: string;
+  ageGender: string;
+  phone: string;
+  allergy?: string;
+  attendingDoctor: string;
+  dayCount: number;
+  admittedAt?: string;
+  admissionReason: string;
+  nursingNote: string;
+  runningBill: number;
+  billSettled: boolean;
+}
+
+export interface DischargeRecord {
+  id: string;
+  dischargeNumber: string;
+  bedId: string;
+  wardType: string;
+  uhid: string;
+  patientName: string;
+  attendingDoctor: string;
+  admittedAt?: string;
+  dischargeDate: string;
+  dischargeType:
+    | 'Normal Recovery'
+    | 'LAMA (Left Against Medical Advice)'
+    | 'Referred to Higher Center'
+    | 'Transfer'
+    | 'Expired';
+  conditionAtDischarge: 'Stable' | 'Improved' | 'Guarded' | 'Critical';
+  vitals: {
+    bp: string;
+    pulse: string;
+    temp: string;
+    spo2: string;
+  };
+  finalDiagnosis: string;
+  icdCode?: string;
+  chiefComplaints?: string;
+  hospitalCourse: string;
+  proceduresPerformed?: string;
+  takeHomeMeds: TakeHomeMed[];
+  dietAndActivity?: string;
+  emergencyWarnings?: string;
+  followUpDate?: string;
+  followUpDoctor?: string;
+  clearance: {
+    billSettled: boolean;
+    pharmacyCleared: boolean;
+    reportsHandedOver: boolean;
+    cannulaRemoved: boolean;
+    summarySigned: boolean;
+  };
+  finalBillAmount: number;
+  createdAt: string;
 }
 
 export interface ExpenseRecord {
@@ -160,6 +259,7 @@ export interface WhiteLabelConfig {
   subdomain: string;
   gstin: string;
   drugLicense: string;
+  hfrFacilityId?: string;
   primaryColor: string;
   features: {
     familyUhid: boolean;

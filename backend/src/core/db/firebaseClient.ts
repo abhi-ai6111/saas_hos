@@ -246,6 +246,55 @@ export const db = {
     }
     return entries.length;
   },
+
+  /**
+   * Executes an idempotency-guarded transaction against tenants/{tenantId}/sync_idempotency/{key}.
+   * Uses real Firestore runTransaction() when connected to Firebase Cloud/Emulator,
+   * and an atomic check-and-claim in zero-config local fallback mode.
+   */
+  async claimIdempotencyKey(
+    tenantId: string,
+    idempotencyKey: string,
+    meta: Record<string, unknown>
+  ): Promise<{ alreadyProcessed: boolean; existingRecord?: Record<string, unknown> }> {
+    const colPath = `tenants/${tenantId}/sync_idempotency`;
+    const safeKey = idempotencyKey.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128);
+
+    if (firestoreInstance) {
+      const docRef = firestoreInstance.collection(colPath).doc(safeKey);
+      return firestoreInstance.runTransaction(async (tx) => {
+        const snap = await tx.get(docRef);
+        if (snap.exists) {
+          return {
+            alreadyProcessed: true,
+            existingRecord: snap.data() as Record<string, unknown>,
+          };
+        }
+        tx.set(docRef, {
+          idempotencyKey: safeKey,
+          status: 'processing',
+          claimedAt: new Date().toISOString(),
+          ...meta,
+        });
+        return { alreadyProcessed: false };
+      });
+    }
+
+    const col = getCollectionMap(colPath);
+    if (col[safeKey]) {
+      return {
+        alreadyProcessed: true,
+        existingRecord: structuredClone(col[safeKey]),
+      };
+    }
+    col[safeKey] = {
+      idempotencyKey: safeKey,
+      status: 'processing',
+      claimedAt: new Date().toISOString(),
+      ...structuredClone(meta),
+    };
+    return { alreadyProcessed: false };
+  },
 };
 
 /**

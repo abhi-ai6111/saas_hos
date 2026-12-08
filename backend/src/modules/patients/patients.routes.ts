@@ -12,6 +12,11 @@ import {
 } from '../../core/middleware/rbacGuard.js';
 import { sendNotification } from '../../core/notifications/notificationService.js';
 import {
+  normalizeAbhaDigits,
+  optionalAbhaAddressSchema,
+  optionalAbhaNumberSchema,
+} from '../../core/security/abdmValidator.js';
+import {
   createBlindIndex,
   decryptField,
   encryptField,
@@ -34,7 +39,18 @@ const registerPatientSchema = z.object({
   bloodGroup: z.string().min(1).max(6).default('O+'),
   allergy: z.string().max(120).optional(),
   abhaId: z.string().max(40).optional(),
+  abhaNumber: optionalAbhaNumberSchema,
+  abhaAddress: optionalAbhaAddressSchema,
 });
+
+const updateAbdmSchema = z
+  .object({
+    abhaNumber: optionalAbhaNumberSchema,
+    abhaAddress: optionalAbhaAddressSchema,
+  })
+  .refine((d) => Boolean(d.abhaNumber || d.abhaAddress), {
+    message: 'Provide at least a valid 14-digit ABHA Number or ABHA Address.',
+  });
 
 const verifyOtpSchema = z.object({
   otp: z.string().min(4).max(10),
@@ -49,6 +65,12 @@ function hydratePatientPublic(raw: Record<string, unknown>, maskClinical: boolea
     !maskClinical && raw.clinicalNotesEncrypted
       ? decryptField(String(raw.clinicalNotesEncrypted))
       : undefined;
+  const abhaNumber =
+    !maskClinical && raw.abhaNumberEncrypted
+      ? decryptField(String(raw.abhaNumberEncrypted))
+      : undefined;
+  const abhaAddress = !maskClinical && raw.abhaAddress ? String(raw.abhaAddress) : undefined;
+  const abdmVerified = Boolean(raw.abhaNumberEncrypted || raw.abhaAddress);
 
   return {
     id: String(raw.id || raw.uhid),
@@ -59,6 +81,9 @@ function hydratePatientPublic(raw: Record<string, unknown>, maskClinical: boolea
     relation: String(raw.relation || 'Self'),
     bloodGroup: String(raw.bloodGroup || 'O+'),
     phone,
+    abhaNumber,
+    abhaAddress,
+    abdmVerified,
     allergy,
     wardBed: raw.wardBed ? String(raw.wardBed) : undefined,
     vitals: (raw.vitals as Record<string, string>) || {
@@ -86,9 +111,24 @@ function hydratePatientPublic(raw: Record<string, unknown>, maskClinical: boolea
  * Blind-index lookup returning all family member profiles & individual UHIDs linked to one phone or UHID.
  */
 patientsRouter.get('/family-lookup', async (req, res) => {
-  const queryRaw = String(req.query.phone || req.query.q || '+91 98765 43210').trim();
+  const queryRaw = String(req.query.phone || req.query.q || '').trim();
   const maskClinical = req.auth?.role === 'SAAS_SUPPORT';
   const doctorIsolation = getDoctorIsolationFilter(req);
+
+  if (!queryRaw) {
+    let allPatients = await db.listCollection<Record<string, unknown>>('global_patients');
+    if (doctorIsolation.doctorId) {
+      allPatients = allPatients.filter(
+        (p) => !p.assignedDoctorId || p.assignedDoctorId === doctorIsolation.doctorId
+      );
+    }
+    const members = allPatients
+      .map((m) => hydratePatientPublic(m, maskClinical))
+      .sort((a, b) => a.uhid.localeCompare(b.uhid))
+      .slice(0, 50);
+    res.json({ query: '', blindIndexPrefix: '', count: members.length, members });
+    return;
+  }
 
   const blindIdx = createBlindIndex(queryRaw);
 
@@ -104,13 +144,29 @@ patientsRouter.get('/family-lookup', async (req, res) => {
     });
   }
 
-  // Allow name substring lookup across hydrated family members if no exact blind index match
+  // ABHA 14-digit Number blind-index lookup (no plaintext PII stored or queried)
+  if (matched.length === 0) {
+    const abhaDigits = normalizeAbhaDigits(queryRaw);
+    if (abhaDigits.length === 14) {
+      matched = await db.listCollection<Record<string, unknown>>('global_patients', {
+        field: 'abhaBlindIndex',
+        value: createBlindIndex(abhaDigits),
+      });
+    }
+  }
+
+  // Allow name / UHID / ABHA address substring lookup if no exact blind index match
   if (matched.length === 0 && queryRaw.length >= 2) {
     const allPatients = await db.listCollection<Record<string, unknown>>('global_patients');
     const qLower = queryRaw.toLowerCase();
     matched = allPatients.filter((p) => {
       const n = p.nameEncrypted ? decryptField(String(p.nameEncrypted)).toLowerCase() : '';
-      return n.includes(qLower) || String(p.uhid || '').toLowerCase().includes(qLower);
+      const abhaAddr = String(p.abhaAddress || '').toLowerCase();
+      return (
+        n.includes(qLower) ||
+        String(p.uhid || '').toLowerCase().includes(qLower) ||
+        (abhaAddr && abhaAddr.includes(qLower))
+      );
     });
   }
 
@@ -143,7 +199,8 @@ patientsRouter.post(
   async (req, res) => {
     const parsed = registerPatientSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid patient registration payload', details: parsed.error.flatten() });
+      const firstIssue = parsed.error.issues[0]?.message || 'Invalid patient registration payload';
+      res.status(400).json({ error: firstIssue, details: parsed.error.flatten() });
       return;
     }
 
@@ -154,7 +211,17 @@ patientsRouter.post(
 
     const otpDigits = String(crypto.randomInt(100000, 999999));
     const consentOtpHash = await hashWithPepper(otpDigits);
-    const abhaHash = parsed.data.abhaId ? await hashWithPepper(parsed.data.abhaId) : undefined;
+    const effectiveAbha = parsed.data.abhaNumber || parsed.data.abhaId;
+    const normalizedAbha = effectiveAbha ? normalizeAbhaDigits(effectiveAbha) : '';
+    const abhaHash = normalizedAbha ? await hashWithPepper(normalizedAbha) : undefined;
+    const abhaNumberEncrypted = parsed.data.abhaNumber
+      ? encryptField(parsed.data.abhaNumber)
+      : undefined;
+    const abhaBlindIndex =
+      normalizedAbha.length === 14 ? createBlindIndex(normalizedAbha) : undefined;
+
+    const tenantDoc = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
+    const hospitalDisplayName = String(tenantDoc?.hospitalName || 'MedOS Hospital');
 
     const record: Record<string, unknown> = {
       id: `fam-${Date.now()}`,
@@ -169,21 +236,24 @@ patientsRouter.post(
       bloodGroup: parsed.data.bloodGroup,
       allergyEncrypted: parsed.data.allergy ? encryptField(parsed.data.allergy) : undefined,
       abhaHash,
+      abhaNumberEncrypted,
+      abhaBlindIndex,
+      abhaAddress: parsed.data.abhaAddress,
       tenantIds: [tenantId],
-      assignedDoctorId: 'doc-rajesh',
-      assignedDoctorName: 'Dr. Rajesh Sharma',
-      vitals: { bp: '120/80', temp: '98.6°F', spo2: '99%', weight: '65kg' },
+      assignedDoctorId: req.auth?.doctorId || 'doc-rajesh',
+      assignedDoctorName: req.auth?.doctorName || 'Attending Doctor',
+      vitals: { bp: '—', temp: '—', spo2: '—', weight: '—' },
       consentOtpHash,
       otpVerified: false,
       consents: [
-        { id: 'c1', hospital: 'CityCare Multispecialty', scope: 'Full Family Vault', active: true },
+        { id: 'c1', hospital: hospitalDisplayName, scope: 'Full Family Vault', active: true },
       ],
       timeline: [
         {
           id: `tl-${Date.now()}`,
-          dateLabel: 'Registered Today · CityCare Multispecialty',
-          hospital: 'CityCare Multispecialty',
-          title: `Universal Family UHID Created (${uhid})`,
+          dateLabel: `Registered Today · ${hospitalDisplayName}`,
+          hospital: hospitalDisplayName,
+          title: `Patient UHID Registered (${uhid})`,
           category: 'Rx',
         },
       ],
@@ -197,6 +267,51 @@ patientsRouter.post(
     res.status(201).json({
       member: hydratePatientPublic(record, false),
       qrPayload: record.qrPayload,
+    });
+  }
+);
+
+/**
+ * PATCH /api/v1/patients/:uhid/abdm
+ * Link or update a patient's 14-digit ABHA Number (encrypted + HMAC blind index) & ABHA Address.
+ */
+patientsRouter.patch(
+  '/:uhid/abdm',
+  blockSaasSupportClinicalAccess,
+  requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'RECEPTIONIST', 'NURSE', 'DOCTOR', 'PATIENT'),
+  async (req, res) => {
+    const uhid = req.params.uhid.replace(/[^a-zA-Z0-9_-]/g, '');
+    const parsed = updateAbdmSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message || 'Invalid ABDM / ABHA identifier';
+      res.status(400).json({ error: firstIssue, details: parsed.error.flatten() });
+      return;
+    }
+
+    const patient = await db.getDoc<Record<string, unknown>>('global_patients', uhid);
+    if (!patient) {
+      res.status(404).json({ error: 'Patient UHID not found' });
+      return;
+    }
+
+    const patch: Record<string, unknown> = {
+      abdmUpdatedAt: new Date().toISOString(),
+    };
+    if (parsed.data.abhaNumber) {
+      const digits = normalizeAbhaDigits(parsed.data.abhaNumber);
+      patch.abhaNumberEncrypted = encryptField(parsed.data.abhaNumber);
+      patch.abhaBlindIndex = createBlindIndex(digits);
+      patch.abhaHash = await hashWithPepper(digits);
+    }
+    if (parsed.data.abhaAddress) {
+      patch.abhaAddress = parsed.data.abhaAddress;
+    }
+
+    await db.updateDoc('global_patients', uhid, patch);
+    const updated = await db.getDoc<Record<string, unknown>>('global_patients', uhid);
+    res.json({
+      patient: updated ? hydratePatientPublic(updated, false) : null,
+      abdmVerified: true,
     });
   }
 );

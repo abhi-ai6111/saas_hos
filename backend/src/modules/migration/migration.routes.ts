@@ -123,13 +123,12 @@ migrationRouter.post(
       return;
     }
 
-    const totalRows = Number(job.totalRows || 120000);
+    const totalRows = Number(job.totalRows || 0);
     const prevProcessed = Number(job.processedRows || 0);
     const batchSize = Math.min(500, Math.max(0, totalRows - prevProcessed));
-    const displayIncrement = Number(req.body?.chunkRows || 15000);
+    const displayIncrement = Number(req.body?.chunkRows || 500);
     const nextProcessed = Math.min(totalRows, prevProcessed + displayIncrement);
 
-    // Perform an actual 500-row BulkWriter batch write of tiered migrated records (with blind-index dedupe)
     const rowsToWrite = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 500) : [];
     const seenPhones = new Set<string>();
     let duplicatesMergedInChunk = 0;
@@ -138,12 +137,12 @@ migrationRouter.post(
       const bulkEntries: Array<{ id: string; data: Record<string, unknown> }> = [];
       for (let i = 0; i < rowsToWrite.length; i++) {
         const r = rowsToWrite[i] as Record<string, string>;
-        const phone = r.Pt_Mobile || r.phone || `+91 98000 ${String(10000 + i)}`;
-        const blindIdx = createBlindIndex(phone);
-        if (seenPhones.has(blindIdx)) {
+        const phone = r.Pt_Mobile || r.phone || '';
+        const blindIdx = createBlindIndex(phone || `row-${i}`);
+        if (phone && seenPhones.has(blindIdx)) {
           duplicatesMergedInChunk += 1;
         }
-        seenPhones.add(blindIdx);
+        if (phone) seenPhones.add(blindIdx);
         const uhid = `MED-MIG-${prevProcessed + i + 1}`;
         bulkEntries.push({
           id: uhid,
@@ -159,7 +158,6 @@ migrationRouter.post(
       }
       await db.bulkUpsert(`tenants/${tenantId}/migrated_archive`, bulkEntries);
     } else if (batchSize > 0) {
-      // Write a real batched chunk metadata record via BulkWriter
       const chunkId = `chunk-${Math.floor(nextProcessed / 500)}`;
       await db.bulkUpsert(`tenants/${tenantId}/migration_chunks`, [
         {
@@ -172,7 +170,7 @@ migrationRouter.post(
           },
         },
       ]);
-      duplicatesMergedInChunk = 18;
+      duplicatesMergedInChunk = 0;
     }
 
     const updatedJob = {

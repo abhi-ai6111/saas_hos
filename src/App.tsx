@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
 import { AdminBillingModule } from './components/modules/AdminBillingModule';
+import { DischargeModule } from './components/modules/DischargeModule';
 import { DoctorConsoleModule } from './components/modules/DoctorConsoleModule';
 import { ExpensesPnlModule } from './components/modules/ExpensesPnlModule';
 import { IpdWardVaultModule } from './components/modules/IpdWardVaultModule';
@@ -12,25 +13,22 @@ import { PharmacyPosModule } from './components/modules/PharmacyPosModule';
 import { ReceptionQueueModule } from './components/modules/ReceptionQueueModule';
 import { SettingsMigrationModule } from './components/modules/SettingsMigrationModule';
 import { SuperAdminModule } from './components/modules/SuperAdminModule';
-import {
-  INITIAL_FAMILY_MEMBERS,
-  INITIAL_WHITE_LABEL,
-  ROLE_CONFIGS,
-} from './data/initialData';
+import { INITIAL_WHITE_LABEL, MODULE_LIST, ROLE_CONFIGS } from './data/initialData';
 import { medosApi, setApiContext } from './services/apiClient';
-import type { FamilyMember, ModuleId, RoleKey, WhiteLabelConfig } from './types/medos';
+import type { FamilyMember, ModuleId, RoleKey, StaffMember, WhiteLabelConfig } from './types/medos';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState<RoleKey>('hospital_admin');
-  const [activeModule, setActiveModule] = useState<ModuleId>(2);
+  const [activeModule, setActiveModule] = useState<ModuleId>(3);
   const [settingsTab, setSettingsTab] = useState<
     'migration' | 'rbac' | 'upgrade' | 'branding' | 'print' | 'audit'
-  >('migration');
+  >('branding');
 
   const [whiteLabel, setWhiteLabel] = useState<WhiteLabelConfig>(INITIAL_WHITE_LABEL);
-  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>(INITIAL_FAMILY_MEMBERS);
-  const [activeMemberId, setActiveMemberId] = useState<string>('fam-2');
-  const [runningToken, setRunningToken] = useState<number>(12);
+  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [activeMemberId, setActiveMemberId] = useState<string>('');
+  const [runningToken, setRunningToken] = useState<number>(0);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -41,52 +39,58 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3500);
   }, []);
 
-  // Keep API Client auth headers synced synchronously with Role Switcher
   setApiContext({
     role: activeRole,
     tenantId: 'citycare',
     onError: showToast,
   });
 
-  const refreshFamilyMembers = useCallback(async (phone = '+91 98765 43210') => {
+  const refreshFamilyMembers = useCallback(async (query = '') => {
     try {
-      const res = await medosApi.familyLookup(phone);
+      const res = await medosApi.familyLookup(query);
+      setFamilyMembers(res.members);
       if (res.members.length > 0) {
-        setFamilyMembers(res.members);
+        setActiveMemberId((prev) =>
+          res.members.some((m) => m.id === prev) ? prev : res.members[0].id
+        );
+      } else {
+        setActiveMemberId('');
       }
     } catch {
-      // Handled by apiClient
+      // Handled centrally
     }
   }, []);
 
-  // Hydrate live white-label tenant config, family members, and queue counter from backend API
   useEffect(() => {
     const hydrateWorkspace = async () => {
       try {
         const [tenantRes, famRes] = await Promise.all([
           medosApi.getTenantDetails('citycare'),
-          medosApi.familyLookup('+91 98765 43210'),
+          medosApi.familyLookup(''),
         ]);
         if (tenantRes.tenant) {
           setWhiteLabel((prev) => ({ ...prev, ...tenantRes.tenant }));
         }
+        setStaffList(tenantRes.staff || []);
+        setFamilyMembers(famRes.members);
         if (famRes.members.length > 0) {
-          setFamilyMembers(famRes.members);
+          setActiveMemberId((prev) =>
+            famRes.members.some((m) => m.id === prev) ? prev : famRes.members[0].id
+          );
         }
       } catch {
-        // Error surfaced via toast
+        // Handled centrally
       }
     };
     void hydrateWorkspace();
   }, [activeRole]);
 
-  // Sync White-Label primary color CSS variable
   useEffect(() => {
     document.documentElement.style.setProperty('--wl-primary', whiteLabel.primaryColor || '#0F766E');
   }, [whiteLabel.primaryColor]);
 
   const activeMember =
-    familyMembers.find((m) => m.id === activeMemberId) || familyMembers[0];
+    familyMembers.find((m) => m.id === activeMemberId) || familyMembers[0] || null;
 
   const handleChangeRole = (role: RoleKey) => {
     setApiContext({ role, tenantId: 'citycare', onError: showToast });
@@ -95,14 +99,14 @@ export default function App() {
     if (!cfg.allowed.includes(activeModule)) {
       setActiveModule(cfg.defaultMod);
     }
-    showToast(`RBAC switched to ${cfg.label} (${cfg.allowed.length}/10 modules)`);
+    showToast(`Switched view to ${cfg.label} (${cfg.allowed.length}/${MODULE_LIST.length} sections)`);
   };
 
   const handleSelectFamilyMember = (memberId: string) => {
     setActiveMemberId(memberId);
     const found = familyMembers.find((m) => m.id === memberId);
     if (found) {
-      showToast(`Linked ${found.name} (${found.uhid}) to active session`);
+      showToast(`Selected patient ${found.name} (${found.uhid})`);
     }
   };
 
@@ -112,7 +116,7 @@ export default function App() {
   ) => {
     const cfg = ROLE_CONFIGS[activeRole];
     if (!cfg.allowed.includes(modId)) {
-      showToast(`Module masked for ${cfg.label}. Switch role to access.`);
+      showToast(`This section is restricted for ${cfg.label}.`);
       return;
     }
     setActiveModule(modId);
@@ -141,7 +145,7 @@ export default function App() {
           onSelectFamilyMember={handleSelectFamilyMember}
           onJumpToAddMember={() => {
             handleNavigateModule(3);
-            showToast('Ready to link a new family member to +91 98765 43210');
+            showToast('Use Reception to register a new patient or family member.');
           }}
         />
 
@@ -180,6 +184,7 @@ export default function App() {
               key={`m3-${activeRole}`}
               familyMembers={familyMembers}
               activeMember={activeMember}
+              staffList={staffList}
               onSelectFamilyMember={handleSelectFamilyMember}
               onRefreshFamily={refreshFamilyMembers}
               runningToken={runningToken}
@@ -199,7 +204,11 @@ export default function App() {
           )}
 
           {activeModule === 5 && (
-            <PharmacyPosModule key={`m5-${activeRole}`} onToast={showToast} />
+            <PharmacyPosModule
+              key={`m5-${activeRole}`}
+              activeMember={activeMember}
+              onToast={showToast}
+            />
           )}
 
           {activeModule === 6 && (
@@ -207,7 +216,23 @@ export default function App() {
           )}
 
           {activeModule === 7 && (
-            <IpdWardVaultModule key={`m7-${activeRole}`} onToast={showToast} />
+            <IpdWardVaultModule
+              key={`m7-${activeRole}`}
+              activeMember={activeMember}
+              staffList={staffList}
+              onNavigateToDischarge={() => handleNavigateModule(11)}
+              onToast={showToast}
+            />
+          )}
+
+          {activeModule === 11 && (
+            <DischargeModule
+              key={`m11-${activeRole}`}
+              hospitalName={whiteLabel.hospitalName}
+              onNavigateToBilling={() => handleNavigateModule(2)}
+              onNavigateToIpd={() => handleNavigateModule(7)}
+              onToast={showToast}
+            />
           )}
 
           {activeModule === 8 && (
@@ -221,6 +246,7 @@ export default function App() {
               onChangeTab={setSettingsTab}
               whiteLabel={whiteLabel}
               onUpdateWhiteLabel={setWhiteLabel}
+              onStaffUpdated={setStaffList}
               onToast={showToast}
             />
           )}
@@ -228,6 +254,7 @@ export default function App() {
           {activeModule === 10 && (
             <PatientMobileModule
               key={`m10-${activeRole}`}
+              hospitalName={whiteLabel.hospitalName}
               familyMembers={familyMembers}
               runningToken={runningToken}
               onToast={showToast}

@@ -6,14 +6,17 @@ import { seedInitialDataIfEmpty } from './core/db/seedService.js';
 import { immutableAuditMiddleware } from './core/middleware/auditLogger.js';
 import { authenticateRequest } from './core/middleware/rbacGuard.js';
 import { billingRouter } from './modules/billing/billing.routes.js';
+import { dischargeRouter } from './modules/discharge/discharge.routes.js';
 import { emrRouter } from './modules/emr/emr.routes.js';
 import { expensesRouter } from './modules/expenses/expenses.routes.js';
+import { exportRouter } from './modules/export/export.routes.js';
 import { ipdRouter } from './modules/ipd/ipd.routes.js';
 import { labRouter } from './modules/lab/lab.routes.js';
 import { migrationRouter } from './modules/migration/migration.routes.js';
 import { opdRouter } from './modules/opd/opd.routes.js';
 import { patientsRouter } from './modules/patients/patients.routes.js';
 import { pharmacyRouter } from './modules/pharmacy/pharmacy.routes.js';
+import { syncRouter } from './modules/sync/sync.routes.js';
 import { tenantsRouter } from './modules/tenants/tenants.routes.js';
 
 let bootPromise: Promise<void> | null = null;
@@ -98,6 +101,7 @@ export function createMedosApiRouter(): Router {
 
   // Modular Monolith Feature Routes
   api.use('/tenants', expensesRouter); // /tenants/:id/expenses/* (Hospital Admin Exclusive)
+  api.use('/tenants', exportRouter); // /tenants/:tenantId/export (Hospital Admin Exclusive Zero Lock-In)
   api.use('/tenants', tenantsRouter);
   api.use('/patients', patientsRouter);
   api.use('/opd', opdRouter);
@@ -105,8 +109,10 @@ export function createMedosApiRouter(): Router {
   api.use('/pharmacy', pharmacyRouter);
   api.use('/lab', labRouter);
   api.use('/ipd', ipdRouter);
+  api.use('/discharge', dischargeRouter);
   api.use('/billing', billingRouter);
   api.use('/migration', migrationRouter);
+  api.use('/sync', syncRouter); // /sync/batch (Idempotent Offline Sync Engine)
 
   // Explicit JSON 404 for unmatched API endpoints (prevent falling through to SPA HTML)
   api.use((req, res) => {

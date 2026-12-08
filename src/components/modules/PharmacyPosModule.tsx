@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { medosApi } from '../../services/apiClient';
-import type { RxMedicine } from '../../types/medos';
+import type { FamilyMember, RxMedicine } from '../../types/medos';
 
 interface PharmacyPosModuleProps {
+  activeMember: FamilyMember | null;
   onToast: (msg: string) => void;
 }
 
-export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
+const OTC_CATALOG = [
+  'Tab. Paracetamol 500mg (Dolo)',
+  'Cap. Azithral 500mg',
+  'Tab. Pan 40mg',
+  'Inj. Ceftriaxone 1g IV',
+];
+
+export function PharmacyPosModule({ activeMember, onToast }: PharmacyPosModuleProps) {
   const [posTab, setPosTab] = useState<'OPD' | 'IPD' | 'WALKIN'>('OPD');
-  const [uhidFilter, setUhidFilter] = useState('+91 98765 43210');
+  const [uhidFilter, setUhidFilter] = useState('');
+  const [selectedOtc, setSelectedOtc] = useState(OTC_CATALOG[0]);
   const [items, setItems] = useState<RxMedicine[]>([]);
   const [totals, setTotals] = useState({ subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0 });
-  const [alerts, setAlerts] = useState<Array<{ name: string; batch: string; exp: string; daysLeft: number }>>([]);
+  const [alerts, setAlerts] = useState<
+    Array<{ name: string; batch: string; exp: string; daysLeft: number }>
+  >([]);
 
   const loadOrders = async (tab = posTab, query = uhidFilter) => {
     try {
@@ -44,33 +55,48 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
   };
 
   const handleAddOtc = async () => {
+    const targetUhid = posTab === 'WALKIN' ? 'WALKIN' : activeMember?.uhid || 'WALKIN';
+    const targetName =
+      posTab === 'WALKIN' ? 'Walk-In Customer' : activeMember?.name || 'Walk-In Customer';
     try {
       await medosApi.addPharmacyItem({
         orderType: posTab,
-        uhid: 'MED-2026-00102',
-        phone: uhidFilter || '+91 98765 43210',
-        patientName: posTab === 'WALKIN' ? 'Walk-In Customer' : 'Lakshmi Devi',
-        name: 'Tab. Paracetamol 500mg (Dolo)',
+        uhid: targetUhid,
+        phone: activeMember?.phone || uhidFilter || '',
+        patientName: targetName,
+        name: selectedOtc,
         strips: 1,
         looseTabs: 0,
       });
       await loadOrders();
-      onToast('Added OTC Paracetamol 500mg (FEFO Batch PCM-204)');
+      onToast(`Added ${selectedOtc} to ${posTab} bill`);
     } catch {
       // Handled by apiClient
     }
   };
 
   const handleCheckout = async (mode: 'COLLECT_PAYMENT' | 'PUSH_TO_IPD') => {
+    if (items.length === 0) {
+      onToast('Add at least one medicine item before checkout.');
+      return;
+    }
+    const targetUhid = items[0]?.uhid || activeMember?.uhid || 'WALKIN';
     try {
-      const res = await medosApi.checkoutPharmacy(mode, 'MED-2026-00102', posTab);
+      const res = await medosApi.checkoutPharmacy(mode, targetUhid, posTab);
+      if (res.offlineQueued) {
+        onToast(
+          `Saved offline: Pharmacy ${mode === 'PUSH_TO_IPD' ? 'ward charge' : 'sale'} will sync automatically once connected.`
+        );
+        return;
+      }
+      await loadOrders();
       if (mode === 'PUSH_TO_IPD') {
         onToast(
-          `Pushed ₹${(res.pushedAmount || totals.grandTotal).toFixed(2)} to Lakshmi Devi IPD Running Bill (${res.scheduleHLogged} Sch-H logged)`
+          `Added ₹${(res.pushedAmount || totals.grandTotal).toFixed(2)} to IPD Running Bill (${res.scheduleHLogged} Schedule H logged)`
         );
       } else {
         onToast(
-          `Collected ₹${(res.grandTotal || totals.grandTotal).toFixed(2)} · GST Invoice ${res.invoiceId} printed!`
+          `Collected ₹${(res.grandTotal || totals.grandTotal).toFixed(2)} · GST Invoice ${res.invoiceId} generated!`
         );
       }
     } catch {
@@ -78,15 +104,22 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
     }
   };
 
+  const activeHeaderLabel =
+    posTab === 'WALKIN'
+      ? 'Walk-In Cash Customer'
+      : activeMember
+      ? `${activeMember.name} (${activeMember.ageGender})`
+      : 'All Active Orders';
+
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-bold text-[24px] leading-tight text-[#0F172A] tracking-tight">
-            Smart Pharmacy POS &amp; FEFO Inventory
+            Pharmacy POS &amp; Dispensing Counter
           </h2>
           <p className="text-[14px] text-[#475569] mt-0.5">
-            Family UHID lookup, Schedule H/H1 compliance, strip + loose tablet calculator &amp; CGST/SGST billing.
+            Dispense OPD prescriptions, IPD ward orders, and walk-in sales with strip + loose tablet billing and GST invoices.
           </p>
         </div>
         <button
@@ -94,13 +127,17 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
           onClick={() =>
             onToast(
               alerts.map((a) => `${a.name} (${a.batch}, Exp ${a.exp})`).join(' · ') ||
-                'No near-expiry batches'
+                'All pharmacy batches are within safe expiry dates.'
             )
           }
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] font-semibold text-[12px] whitespace-nowrap"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border font-semibold text-[12px] whitespace-nowrap ${
+            alerts.length > 0
+              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+              : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+          }`}
         >
           <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{alerts.length || 2} Near-Expiry Alerts (&lt;60 Days)</span>
+          <span>{alerts.length} Near-Expiry Alerts (&lt;60 Days)</span>
         </button>
       </div>
 
@@ -138,7 +175,7 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
           type="search"
           value={uhidFilter}
           onChange={(e) => setUhidFilter(e.target.value)}
-          placeholder="Family Mobile / UHID..."
+          placeholder="Filter by Mobile or UHID..."
           className="w-64 rounded-md border border-[#E2E8F0] bg-white font-mono text-[12px] px-3 py-1.5"
         />
       </div>
@@ -147,19 +184,36 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
         <div className="xl:col-span-8 bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
             <p className="font-semibold text-[15px] text-[#0F172A]">
-              {posTab === 'WALKIN' ? 'Walk-In Cash Customer' : 'Lakshmi Devi (72F)'}{' '}
-              <span className="text-[#CBD5E1]">·</span>{' '}
-              <span className="font-mono text-[12px] wl-text">MED-2026-00102</span>{' '}
+              {activeHeaderLabel}{' '}
+              {posTab !== 'WALKIN' && activeMember && (
+                <>
+                  <span className="text-[#CBD5E1]">·</span>{' '}
+                  <span className="font-mono text-[12px] wl-text">{activeMember.uhid}</span>
+                </>
+              )}{' '}
               <span className="text-[#CBD5E1]">·</span> {posTab} Queue
             </p>
-            <button
-              type="button"
-              onClick={handleAddOtc}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded wl-soft-bg wl-text font-semibold text-[12px] whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add OTC Medicine</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedOtc}
+                onChange={(e) => setSelectedOtc(e.target.value)}
+                className="rounded border border-[#E2E8F0] bg-white text-[12px] px-2 py-1"
+              >
+                {OTC_CATALOG.map((med) => (
+                  <option key={med} value={med}>
+                    {med}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleAddOtc}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded wl-soft-bg wl-text font-semibold text-[12px] whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Add Medicine</span>
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -170,7 +224,7 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
                     Medicine &amp; Schedule
                   </th>
                   <th className="px-3 py-2 text-[11px] font-semibold text-[#475569] uppercase tracking-wider">
-                    Batch / FEFO Exp
+                    Batch / Expiry
                   </th>
                   <th className="px-3 py-2 text-[11px] font-semibold text-[#475569] uppercase tracking-wider">
                     Strip + Loose
@@ -186,8 +240,8 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
               <tbody className="divide-y divide-[#E2E8F0]">
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-3 py-6 text-center text-[13px] text-[#64748B]">
-                      No items in {posTab} queue for current filter. Click &ldquo;+ Add OTC Medicine&rdquo; to add.
+                    <td colSpan={5} className="px-3 py-8 text-center text-[13px] text-[#64748B]">
+                      No pending items in {posTab} queue. Prescriptions sent by doctors appear here automatically, or click &ldquo;+ Add Medicine&rdquo; for counter sales.
                     </td>
                   </tr>
                 ) : (
@@ -252,7 +306,9 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-[12px] text-right tabular-nums">{med.gstPct}%</td>
+                        <td className="px-3 py-2.5 font-mono text-[12px] text-right tabular-nums">
+                          {med.gstPct}%
+                        </td>
                         <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums font-semibold">
                           ₹{rowNet.toFixed(2)}
                         </td>
@@ -291,15 +347,17 @@ export function PharmacyPosModule({ onToast }: PharmacyPosModuleProps) {
           </div>
           <button
             type="button"
+            disabled={items.length === 0}
             onClick={() => void handleCheckout('COLLECT_PAYMENT')}
-            className="w-full py-2.5 rounded-md wl-bg text-white font-semibold text-[13px] hover:opacity-95 transition-opacity"
+            className="w-full py-2.5 rounded-md wl-bg text-white font-semibold text-[13px] hover:opacity-95 transition-opacity disabled:opacity-50"
           >
             Collect Payment Now
           </button>
           <button
             type="button"
+            disabled={items.length === 0 || posTab === 'WALKIN'}
             onClick={() => void handleCheckout('PUSH_TO_IPD')}
-            className="w-full py-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] font-semibold text-[13px] text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="w-full py-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] font-semibold text-[13px] text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50"
           >
             Add to IPD Running Bill
           </button>

@@ -1,6 +1,7 @@
 import {
   Activity,
   BedDouble,
+  ClipboardCheck,
   FlaskConical,
   Lock,
   Pill,
@@ -19,7 +20,7 @@ interface SidebarProps {
   onChangeRole: (role: RoleKey) => void;
   activeModule: ModuleId;
   onSelectModule: (modId: ModuleId) => void;
-  activeMember: FamilyMember;
+  activeMember: FamilyMember | null;
 }
 
 const MODULE_ICONS: Record<ModuleId, typeof ShieldCheck> = {
@@ -33,6 +34,7 @@ const MODULE_ICONS: Record<ModuleId, typeof ShieldCheck> = {
   8: Activity,
   9: Settings2,
   10: Smartphone,
+  11: ClipboardCheck,
 };
 
 export function Sidebar({
@@ -44,7 +46,7 @@ export function Sidebar({
 }: SidebarProps) {
   const roleCfg = ROLE_CONFIGS[activeRole];
   const allowedModules = MODULE_LIST.filter((m) => roleCfg.allowed.includes(m.id));
-  const maskedModules = MODULE_LIST.filter((m) => !roleCfg.allowed.includes(m.id));
+  const restrictedModules = MODULE_LIST.filter((m) => !roleCfg.allowed.includes(m.id));
 
   return (
     <aside className="w-full lg:w-64 shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E8F0] flex flex-col min-h-0 lg:min-h-screen">
@@ -56,25 +58,22 @@ export function Sidebar({
             </div>
             <div>
               <p className="font-semibold text-[15px] text-[#0F172A] leading-none">MedOS Cloud</p>
-              <p className="text-[11px] font-medium text-[#64748B] mt-1">Family UHID Hub</p>
+              <p className="text-[11px] font-medium text-[#64748B] mt-1">Hospital Workspace</p>
             </div>
           </div>
-          <span className="font-mono text-[11px] font-semibold wl-text uppercase tracking-wide">
-            Live Sync
-          </span>
         </div>
 
-        {/* Role Simulator Switcher */}
+        {/* Role Switcher */}
         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="role-switcher"
               className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider"
             >
-              Simulate RBAC Role
+              Active Role
             </label>
             <span className="font-mono text-[11px] font-semibold wl-text tabular-nums">
-              {roleCfg.allowed.length}/10
+              {roleCfg.allowed.length}/{MODULE_LIST.length}
             </span>
           </div>
           <select
@@ -94,7 +93,7 @@ export function Sidebar({
       </div>
 
       {/* Dynamic Module Navigation */}
-      <nav aria-label="Workspace Modules" className="p-3 flex-1 flex flex-col gap-1 overflow-y-auto">
+      <nav aria-label="Hospital Sections" className="p-3 flex-1 flex flex-col gap-1 overflow-y-auto">
         <p className="px-2 py-1 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
           Workspaces
         </p>
@@ -119,31 +118,37 @@ export function Sidebar({
           );
         })}
 
-        {/* Masked Modules Notice */}
-        {maskedModules.length > 0 && (
+        {/* Restricted Modules Notice */}
+        {restrictedModules.length > 0 && (
           <div className="mt-3 p-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A]">
             <div className="flex items-center gap-1.5 text-[#92400E] mb-1">
               <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="text-[11px] font-semibold">RBAC Masked Modules</span>
+              <span className="text-[11px] font-semibold">Restricted Sections</span>
             </div>
             <p className="text-[12px] text-[#92400E] leading-snug">
-              {maskedModules.map((m) => m.name).join(', ')}
+              {restrictedModules.map((m) => m.name).join(', ')}
             </p>
           </div>
         )}
       </nav>
 
-      {/* Active Linked Family Session */}
+      {/* Active Selected Patient */}
       <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-col gap-1">
         <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
-          Active Session UHID
+          Selected Patient
         </span>
-        <p className="text-[13px] font-semibold text-[#0F172A]">
-          {activeMember.name} ({activeMember.ageGender})
-        </p>
-        <p className="font-mono text-[11px] wl-text">
-          {activeMember.uhid} · {activeMember.relation}
-        </p>
+        {activeMember ? (
+          <>
+            <p className="text-[13px] font-semibold text-[#0F172A] truncate">
+              {activeMember.name} ({activeMember.ageGender})
+            </p>
+            <p className="font-mono text-[11px] wl-text truncate">
+              {activeMember.uhid} · {activeMember.relation}
+            </p>
+          </>
+        ) : (
+          <p className="text-[12px] text-[#64748B]">No patient selected yet</p>
+        )}
       </div>
     </aside>
   );

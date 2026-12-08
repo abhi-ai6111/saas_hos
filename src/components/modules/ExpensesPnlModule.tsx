@@ -7,13 +7,22 @@ interface ExpensesPnlModuleProps {
   onToast: (msg: string) => void;
 }
 
+const DONUT_COLORS = ['#0F766E', '#0284C7', '#64748B', '#94A3B8', '#CBD5E1'];
+const DONUT_BG_CLASSES = [
+  'bg-[#0F766E]',
+  'bg-[#0284C7]',
+  'bg-[#64748B]',
+  'bg-[#94A3B8]',
+  'bg-[#CBD5E1]',
+];
+
 export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
   const [expenses, setExpenses] = useState<Array<ExpenseRecord & { receiptFileName?: string }>>([]);
   const [summary, setSummary] = useState({
-    monthlyRevenue: 1840000,
-    totalExpenses: 785000,
-    netProfit: 1055000,
-    pendingVendorBills: 112000,
+    monthlyRevenue: 0,
+    totalExpenses: 0,
+    netProfit: 0,
+    pendingVendorBills: 0,
   });
   const [monthlyTrend, setMonthlyTrend] = useState<Array<{ month: string; rev: number; exp: number }>>([]);
   const [breakdown, setBreakdown] = useState<Array<{ label: string; pct: number }>>([]);
@@ -47,7 +56,7 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
   const handleRecordExpense = async () => {
     const amt = Number(amountInput.replace(/,/g, '').trim());
     if (!vendor.trim() || !Number.isFinite(amt) || amt <= 0) {
-      onToast('Enter valid vendor name and amount.');
+      onToast('Enter a valid vendor name and amount.');
       return;
     }
     try {
@@ -71,7 +80,7 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
     try {
       await medosApi.deleteExpense('citycare', expenseId);
       await loadAnalytics();
-      onToast('Expense entry deleted from ledger');
+      onToast('Expense entry removed from ledger');
     } catch {
       // Handled by apiClient
     }
@@ -83,7 +92,7 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
         <div className="p-5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center gap-3">
           <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold text-[15px]">403 Forbidden — Hospital Admin Exclusive Module</p>
+            <p className="font-semibold text-[15px]">Access Restricted — Hospital Admin Only</p>
             <p className="text-[13px] mt-0.5">{forbiddenMsg}</p>
           </div>
         </div>
@@ -91,21 +100,32 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
     );
   }
 
+  const maxTrendVal = Math.max(
+    1,
+    ...monthlyTrend.flatMap((m) => [m.rev, m.exp])
+  );
+  const circumference = 2 * Math.PI * 44;
+
   return (
     <section className="flex flex-col gap-5">
-      <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[#991B1B]">
-          <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="font-semibold text-[13px]">
-            Hospital Admin Exclusive View — Hidden from all Doctors, Pharmacy, Lab &amp; Staff roles
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold text-[24px] leading-tight text-[#0F172A] tracking-tight">
+            Hospital Expenses &amp; Profit / Loss
+          </h2>
+          <p className="text-[14px] text-[#475569] mt-0.5">
+            Track hospital operating expenses, vendor bills, and live net profit from OPD, Pharmacy, and IPD collections.
+          </p>
         </div>
+        <span className="text-[12px] font-semibold text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] px-3 py-1 rounded-md">
+          Hospital Admin Financial View
+        </span>
       </div>
 
       {/* 4 Financial KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
         <article className="bg-white border border-[#E2E8F0] rounded-lg p-4 h-full">
-          <p className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">Monthly Revenue</p>
+          <p className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">Total Revenue</p>
           <p className="font-mono text-[24px] font-bold text-[#0F172A] tabular-nums mt-1">
             ₹{summary.monthlyRevenue.toLocaleString('en-IN')}
           </p>
@@ -118,13 +138,18 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
         </article>
         <article className="bg-white border border-[#E2E8F0] rounded-lg p-4 h-full">
           <p className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">Net Profit</p>
-          <p className="font-mono text-[24px] font-bold text-[#065F46] tabular-nums mt-1">
+          <p
+            className={`font-mono text-[24px] font-bold tabular-nums mt-1 ${
+              summary.netProfit >= 0 ? 'text-[#065F46]' : 'text-[#991B1B]'
+            }`}
+          >
             ₹{summary.netProfit.toLocaleString('en-IN')}
           </p>
-          <p className="text-[12px] font-semibold text-[#065F46] mt-1">+14.2% vs last month</p>
         </article>
         <article className="bg-white border border-[#E2E8F0] rounded-lg p-4 h-full">
-          <p className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">Pending Vendor Bills</p>
+          <p className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">
+            Pending Vendor Bills
+          </p>
           <p className="font-mono text-[24px] font-bold text-[#92400E] tabular-nums mt-1">
             ₹{summary.pendingVendorBills.toLocaleString('en-IN')}
           </p>
@@ -136,7 +161,7 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
         <div className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold text-[16px] text-[#0F172A]">
-              6-Month Revenue vs. Expenses Trend (₹ Lakhs)
+              Revenue vs. Expenses Trend (₹ Lakhs)
             </h3>
             <span className="text-[12px] font-mono text-[#475569]">
               {hoveredMonth
@@ -147,75 +172,83 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
                 : 'Revenue (Teal) · Expenses (Slate)'}
             </span>
           </div>
-          <svg viewBox="0 0 520 175" className="w-full h-44" aria-label="Revenue vs Expenses Chart">
-            <line x1="40" y1="145" x2="500" y2="145" stroke="#CBD5E1" />
-            {monthlyTrend.map((item, idx) => {
-              const xBase = 60 + idx * 75;
-              const revH = Math.min(130, item.rev * 6.8);
-              const expH = Math.min(130, item.exp * 6.8);
-              return (
-                <g
-                  key={item.month}
-                  onMouseEnter={() => setHoveredMonth(item.month)}
-                  onMouseLeave={() => setHoveredMonth(null)}
-                  className="cursor-pointer"
-                >
-                  <rect x={xBase} y={145 - revH} width="18" height={revH} fill="#0F766E" rx="2" />
-                  <rect x={xBase + 22} y={145 - expH} width="18" height={expH} fill="#94A3B8" rx="2" />
-                  <text
-                    x={xBase + 12}
-                    y="165"
-                    fontSize="11"
-                    fill={item.month === 'Mar' ? '#0F172A' : '#64748B'}
-                    fontWeight={item.month === 'Mar' ? '600' : '400'}
+          {monthlyTrend.length === 0 ? (
+            <div className="h-44 flex items-center justify-center rounded bg-[#F8FAFC] border border-dashed border-[#CBD5E1] text-[12px] text-[#64748B]">
+              Record bills or hospital expenses to see the monthly revenue vs. expense chart.
+            </div>
+          ) : (
+            <svg viewBox="0 0 520 175" className="w-full h-44" aria-label="Revenue vs Expenses Chart">
+              <line x1="40" y1="145" x2="500" y2="145" stroke="#CBD5E1" />
+              {monthlyTrend.map((item, idx) => {
+                const xBase = 60 + idx * 75;
+                const revH = Math.max(4, Math.min(125, (item.rev / maxTrendVal) * 120));
+                const expH = Math.max(4, Math.min(125, (item.exp / maxTrendVal) * 120));
+                return (
+                  <g
+                    key={item.month}
+                    onMouseEnter={() => setHoveredMonth(item.month)}
+                    onMouseLeave={() => setHoveredMonth(null)}
+                    className="cursor-pointer"
                   >
-                    {item.month}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+                    <rect x={xBase} y={145 - revH} width="18" height={revH} fill="#0F766E" rx="2" />
+                    <rect x={xBase + 22} y={145 - expH} width="18" height={expH} fill="#94A3B8" rx="2" />
+                    <text x={xBase + 10} y="165" fontSize="11" fill="#0F172A" fontWeight="600">
+                      {item.month}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          )}
         </div>
 
         <div className="xl:col-span-5 bg-white border border-[#E2E8F0] rounded-lg p-4">
           <h3 className="font-semibold text-[16px] text-[#0F172A] mb-3">Expense Category Breakdown</h3>
-          <div className="flex items-center gap-5">
-            <svg viewBox="0 0 120 120" className="w-28 h-28 shrink-0" aria-label="Expense Breakdown Donut">
-              <circle cx="60" cy="60" r="44" fill="none" stroke="#E2E8F0" strokeWidth="18" />
-              <circle
-                cx="60"
-                cy="60"
-                r="44"
-                fill="none"
-                stroke="#0F766E"
-                strokeWidth="18"
-                strokeDasharray="132 276"
-                transform="rotate(-90 60 60)"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="44"
-                fill="none"
-                stroke="#0284C7"
-                strokeWidth="18"
-                strokeDasharray="77 276"
-                strokeDashoffset="-132"
-                transform="rotate(-90 60 60)"
-              />
-            </svg>
-            <div className="flex flex-col gap-1.5 text-[13px] text-[#0F172A]">
-              {breakdown.map((b, idx) => {
-                const colors = ['bg-[#0F766E]', 'bg-[#0284C7]', 'bg-[#CBD5E1]', 'bg-[#94A3B8]'];
-                return (
+          {breakdown.length === 0 ? (
+            <div className="h-36 flex items-center justify-center rounded bg-[#F8FAFC] border border-dashed border-[#CBD5E1] text-[12px] text-[#64748B] text-center px-4">
+              No expense categories recorded yet. Log an expense below to view the breakdown.
+            </div>
+          ) : (
+            <div className="flex items-center gap-5">
+              <svg viewBox="0 0 120 120" className="w-28 h-28 shrink-0" aria-label="Expense Breakdown Donut">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#E2E8F0" strokeWidth="18" />
+                {(() => {
+                  let cumulative = 0;
+                  return breakdown.map((b, idx) => {
+                    const segLen = (b.pct / 100) * circumference;
+                    const offset = -cumulative;
+                    cumulative += segLen;
+                    return (
+                      <circle
+                        key={b.label}
+                        cx="60"
+                        cy="60"
+                        r="44"
+                        fill="none"
+                        stroke={DONUT_COLORS[idx % DONUT_COLORS.length]}
+                        strokeWidth="18"
+                        strokeDasharray={`${segLen} ${circumference}`}
+                        strokeDashoffset={offset}
+                        transform="rotate(-90 60 60)"
+                      />
+                    );
+                  });
+                })()}
+              </svg>
+              <div className="flex flex-col gap-1.5 text-[13px] text-[#0F172A]">
+                {breakdown.map((b, idx) => (
                   <span key={b.label}>
-                    <span className={`inline-block w-2.5 h-2.5 rounded-xs ${colors[idx % 4]} mr-2`} />
+                    <span
+                      className={`inline-block w-2.5 h-2.5 rounded-xs ${
+                        DONUT_BG_CLASSES[idx % DONUT_BG_CLASSES.length]
+                      } mr-2`}
+                    />
                     {b.label} ({b.pct}%)
                   </span>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -240,31 +273,41 @@ export function ExpensesPnlModule({ onToast }: ExpensesPnlModuleProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {expenses.map((exp) => (
-                <tr key={exp.id} className="hover:bg-[#F8FAFC]">
-                  <td className="px-4 py-3 font-mono text-[12px] text-[#475569] whitespace-nowrap">{exp.date}</td>
-                  <td className="px-4 py-3 font-semibold text-[13px] text-[#0F172A]">
-                    {exp.vendor} <span className="text-[#CBD5E1]">·</span>{' '}
-                    <span className="font-normal text-[#64748B]">{exp.category}</span>
-                    {exp.receiptFileName && (
-                      <span className="ml-2 font-mono text-[11px] wl-text">({exp.receiptFileName})</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[13px] text-right tabular-nums font-semibold">
-                    ₹{exp.amount.toLocaleString('en-IN')}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteExpense(exp.id)}
-                      aria-label={`Delete expense ${exp.vendor}`}
-                      className="p-1 text-[#64748B] hover:text-[#DC2626]"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
+              {expenses.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#64748B]">
+                    No expenses logged yet. Use the form on the right to record vendor invoices or hospital operating costs.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                expenses.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-[#F8FAFC]">
+                    <td className="px-4 py-3 font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                      {exp.date}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-[13px] text-[#0F172A]">
+                      {exp.vendor} <span className="text-[#CBD5E1]">·</span>{' '}
+                      <span className="font-normal text-[#64748B]">{exp.category}</span>
+                      {exp.receiptFileName && (
+                        <span className="ml-2 font-mono text-[11px] wl-text">({exp.receiptFileName})</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[13px] text-right tabular-nums font-semibold">
+                      ₹{exp.amount.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteExpense(exp.id)}
+                        aria-label={`Delete expense ${exp.vendor}`}
+                        className="p-1 text-[#64748B] hover:text-[#DC2626]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

@@ -67,16 +67,16 @@ labRouter.post(
       return;
     }
 
-    const uhid = String(existing.uhid || 'MED-2026-00102');
-    const wbc = String(req.body?.wbc || existing.wbc || '11,400 /µL');
-    const crp = String(req.body?.crp || existing.crp || '24.5 mg/L');
+    const uhid = String(existing.uhid || '');
+    const wbc = String(req.body?.wbc ?? existing.wbc ?? '').trim();
+    const crp = String(req.body?.crp ?? existing.crp ?? '').trim();
 
     let reportUrl = existing.reportUrl ? String(existing.reportUrl) : undefined;
     let reportFileName = existing.reportFileName ? String(existing.reportFileName) : undefined;
 
     if (req.file) {
       const saved = await uploadVaultFile(
-        `uhid-vault/${uhid}/lab-reports`,
+        `uhid-vault/${uhid || 'unassigned'}/lab-reports`,
         req.file.originalname,
         req.file.buffer,
         req.file.mimetype
@@ -96,21 +96,26 @@ labRouter.post(
     };
     await db.setDoc(`tenants/${tenantId}/lab_orders`, orderId, updatedOrder, true);
 
+    const tenant = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
+    const hospitalName = String(tenant?.hospitalName || 'MedOS Hospital');
+
     // Sync directly to patient's Global UHID Vault timeline
-    const patient = await db.getDoc<Record<string, unknown>>('global_patients', uhid);
+    const patient = uhid ? await db.getDoc<Record<string, unknown>>('global_patients', uhid) : null;
     if (patient) {
       const timeline = Array.isArray(patient.timeline) ? [...(patient.timeline as unknown[])] : [];
+      const resultParts = [wbc ? `WBC ${wbc}` : '', crp ? `CRP ${crp}` : ''].filter(Boolean);
+      const resultSuffix = resultParts.length > 0 ? ` (${resultParts.join(' · ')})` : '';
       timeline.unshift({
         id: `tl-lab-${Date.now()}`,
-        dateLabel: 'Synced Just Now · CityCare Diagnostics',
-        hospital: 'CityCare Multispecialty',
-        title: `${existing.tests} (WBC ${wbc} · CRP ${crp})`,
+        dateLabel: `Today · ${hospitalName} Diagnostics`,
+        hospital: hospitalName,
+        title: `${existing.tests}${resultSuffix}`,
         category: 'Lab PDFs',
         fileUrl: reportUrl,
       });
       await db.updateDoc('global_patients', uhid, { timeline });
     }
 
-    res.json({ order: updatedOrder, syncedToGlobalVault: true });
+    res.json({ order: updatedOrder, syncedToGlobalVault: Boolean(patient) });
   }
 );

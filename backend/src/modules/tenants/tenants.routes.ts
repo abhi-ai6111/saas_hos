@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { db } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
 import { requireRoles } from '../../core/middleware/rbacGuard.js';
+import {
+  optionalHfrFacilityIdSchema,
+  optionalHprDoctorIdSchema,
+} from '../../core/security/abdmValidator.js';
 import { hashWithPepper } from '../../core/security/cryptoService.js';
 
 export const tenantsRouter = Router();
@@ -13,6 +17,7 @@ const onboardTenantSchema = z.object({
   subdomain: z.string().min(3).max(100),
   gstin: z.string().min(5).max(32),
   drugLicense: z.string().min(3).max(40),
+  hfrFacilityId: optionalHfrFacilityIdSchema,
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#0F766E'),
   features: z.object({
     familyUhid: z.boolean(),
@@ -33,6 +38,7 @@ const updateSettingsSchema = z.object({
   subdomain: z.string().min(3).max(100).optional(),
   gstin: z.string().min(5).max(32).optional(),
   drugLicense: z.string().min(3).max(40).optional(),
+  hfrFacilityId: optionalHfrFacilityIdSchema,
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   printerFormat: z.string().max(60).optional(),
   whatsappAlerts: z.boolean().optional(),
@@ -66,6 +72,13 @@ const createStaffSchema = z.object({
   email: z.string().email(),
   role: z.string().min(2).max(60),
   pin: z.string().min(4).max(12),
+  hprDoctorId: optionalHprDoctorIdSchema,
+});
+
+const updateStaffSchema = z.object({
+  name: z.string().min(2).max(100).optional(),
+  role: z.string().min(2).max(60).optional(),
+  hprDoctorId: optionalHprDoctorIdSchema,
 });
 
 /**
@@ -76,18 +89,29 @@ tenantsRouter.get(
   '/',
   requireRoles('SAAS_SUPER_ADMIN', 'SAAS_SUPPORT', 'HOSPITAL_ADMIN'),
   async (_req, res) => {
-    const tenants = await db.listCollection('tenants');
+    const tenants = await db.listCollection<Record<string, unknown>>('tenants');
     const tickets = await db.listCollection('saas_support_tickets');
     const patients = await db.listCollection('global_patients');
 
-    const extraTenants = Math.max(0, tenants.length - 1);
+    const activeHospitals = tenants.filter((t) =>
+      String(t.entityType || '').toLowerCase().includes('hospital')
+    ).length;
+    const activeClinics = tenants.filter((t) =>
+      String(t.entityType || '').toLowerCase().includes('clinic')
+    ).length;
+    const pharmaciesAndLabs = tenants.filter((t) => {
+      const et = String(t.entityType || '').toLowerCase();
+      return et.includes('pharmacy') || et.includes('lab');
+    }).length;
+    const monthlyMrr = tenants.reduce((sum, t) => sum + Number(t.monthlyFee || 0), 0);
+
     res.json({
       kpis: {
-        activeHospitals: 48 + extraTenants,
-        activeClinics: 112,
-        pharmaciesAndLabs: 85,
-        globalUhids: 245887 + patients.length,
-        monthlyMrr: 895000 + extraTenants * 14999,
+        activeHospitals,
+        activeClinics,
+        pharmaciesAndLabs,
+        globalUhids: patients.length,
+        monthlyMrr,
       },
       tenants,
       tickets: tickets.sort((a, b) =>
@@ -185,35 +209,43 @@ tenantsRouter.get('/:id', async (req, res) => {
   });
 });
 
+const handleUpdateSettings = async (req: import('express').Request, res: import('express').Response) => {
+  const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  const parsed = updateSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message || 'Invalid settings payload';
+    res.status(400).json({ error: firstIssue, details: parsed.error.flatten() });
+    return;
+  }
+
+  const existing = await db.getDoc('tenants', tenantId);
+  if (!existing) {
+    res.status(404).json({ error: 'Tenant not found' });
+    return;
+  }
+
+  const updated = {
+    ...existing,
+    ...parsed.data,
+    updatedAt: new Date().toISOString(),
+  };
+  await db.setDoc('tenants', tenantId, updated, true);
+  res.json({ tenant: updated });
+};
+
 /**
- * PUT /api/v1/tenants/:id/settings
- * Update White-Label branding, printer formats, WhatsApp settings, or isolation toggles.
+ * PUT & PATCH /api/v1/tenants/:id/settings
+ * Update White-Label branding, ABDM HFR Facility ID, printer formats, WhatsApp settings, or isolation toggles.
  */
 tenantsRouter.put(
   '/:id/settings',
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'SAAS_SUPPORT'),
-  async (req, res) => {
-    const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
-    const parsed = updateSettingsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid settings payload', details: parsed.error.flatten() });
-      return;
-    }
-
-    const existing = await db.getDoc('tenants', tenantId);
-    if (!existing) {
-      res.status(404).json({ error: 'Tenant not found' });
-      return;
-    }
-
-    const updated = {
-      ...existing,
-      ...parsed.data,
-      updatedAt: new Date().toISOString(),
-    };
-    await db.setDoc('tenants', tenantId, updated, true);
-    res.json({ tenant: updated });
-  }
+  handleUpdateSettings
+);
+tenantsRouter.patch(
+  '/:id/settings',
+  requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'SAAS_SUPPORT'),
+  handleUpdateSettings
 );
 
 /**
@@ -283,7 +315,7 @@ tenantsRouter.post(
 
 /**
  * POST /api/v1/tenants/:id/staff
- * Provision unlimited Sub-Admins & Hospital Staff with Argon2id + Pepper hashed PIN.
+ * Provision unlimited Sub-Admins & Hospital Staff with Argon2id + Pepper hashed PIN and optional ABDM HPR Doctor ID.
  */
 tenantsRouter.post(
   '/:id/staff',
@@ -292,7 +324,8 @@ tenantsRouter.post(
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
     const parsed = createStaffSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid staff payload', details: parsed.error.flatten() });
+      const firstIssue = parsed.error.issues[0]?.message || 'Invalid staff payload';
+      res.status(400).json({ error: firstIssue, details: parsed.error.flatten() });
       return;
     }
 
@@ -303,6 +336,8 @@ tenantsRouter.post(
       name: parsed.data.name,
       email: parsed.data.email,
       role: parsed.data.role,
+      hprDoctorId: parsed.data.hprDoctorId,
+      abdmVerified: Boolean(parsed.data.hprDoctorId),
       pinHash,
       tenantId,
       createdAt: new Date().toISOString(),
@@ -311,6 +346,43 @@ tenantsRouter.post(
     await db.setDoc(`tenants/${tenantId}/staff`, staffId, staffDoc);
     const { pinHash: _omit, ...safeStaff } = staffDoc;
     res.status(201).json({ staff: safeStaff });
+  }
+);
+
+/**
+ * PATCH /api/v1/tenants/:id/staff/:staffId
+ * Update staff details or link/verify ABDM HPR Doctor ID.
+ */
+tenantsRouter.patch(
+  '/:id/staff/:staffId',
+  requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN'),
+  async (req, res) => {
+    const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    const staffId = req.params.staffId.replace(/[^a-zA-Z0-9_-]/g, '');
+    const parsed = updateStaffSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message || 'Invalid staff update payload';
+      res.status(400).json({ error: firstIssue, details: parsed.error.flatten() });
+      return;
+    }
+
+    const existing = await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/staff`, staffId);
+    if (!existing) {
+      res.status(404).json({ error: 'Staff member not found' });
+      return;
+    }
+
+    const nextHpr = parsed.data.hprDoctorId !== undefined ? parsed.data.hprDoctorId : existing.hprDoctorId;
+    const updated: Record<string, unknown> = {
+      ...existing,
+      ...parsed.data,
+      hprDoctorId: nextHpr,
+      abdmVerified: Boolean(nextHpr),
+      updatedAt: new Date().toISOString(),
+    };
+    await db.setDoc(`tenants/${tenantId}/staff`, staffId, updated, true);
+    const { pinHash: _omit, ...safeStaff } = updated;
+    res.json({ staff: safeStaff });
   }
 );
 
