@@ -123,6 +123,23 @@ opdRouter.post(
 
     await db.setDoc(`tenants/${tenantId}/opd_queue`, `tok-${nextTokenNumber}`, tokenDoc);
 
+    // Link patient UHID to this hospital tenant and assigned doctor
+    const existingPatient = await db.getDoc<Record<string, unknown>>(
+      'global_patients',
+      parsed.data.uhid
+    );
+    if (existingPatient) {
+      const prevTenants = Array.isArray(existingPatient.tenantIds)
+        ? (existingPatient.tenantIds as string[])
+        : [];
+      const nextTenants = Array.from(new Set([...prevTenants, tenantId]));
+      await db.updateDoc('global_patients', parsed.data.uhid, {
+        tenantIds: nextTenants,
+        assignedDoctorId: doctorId,
+        assignedDoctorName: parsed.data.doctor,
+      });
+    }
+
     // Create OPD Receipt atomically
     const existingReceipts = await db.listCollection(`tenants/${tenantId}/opd_receipts`);
     const receiptId = `OPD-2026-${8819 + existingReceipts.length}`;
@@ -176,11 +193,12 @@ opdRouter.patch(
     }
 
     const tokenId = `tok-${tokenNum}`;
+    const wtVal = parsed.data.wt || '';
     const ok = await db.updateDoc(`tenants/${tenantId}/opd_queue`, tokenId, {
       bp: parsed.data.bp,
       temp: parsed.data.temp,
       spo2: parsed.data.spo2,
-      wt: parsed.data.wt || '64kg',
+      wt: wtVal,
       vitalsRecordedAt: new Date().toISOString(),
     });
     if (!ok) {
@@ -188,7 +206,17 @@ opdRouter.patch(
       return;
     }
 
-    const updated = await db.getDoc(`tenants/${tenantId}/opd_queue`, tokenId);
+    const updated = await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_queue`, tokenId);
+    if (updated?.uhid) {
+      await db.updateDoc('global_patients', String(updated.uhid), {
+        vitals: {
+          bp: parsed.data.bp,
+          temp: parsed.data.temp,
+          spo2: parsed.data.spo2,
+          weight: wtVal || '—',
+        },
+      });
+    }
     res.json({ token: updated });
   }
 );
@@ -210,11 +238,12 @@ opdRouter.post(
     }
 
     const tokenId = `tok-${tokenNum}`;
+    const wtVal = parsed.data.wt || '';
     const ok = await db.updateDoc(`tenants/${tenantId}/opd_queue`, tokenId, {
       bp: parsed.data.bp,
       temp: parsed.data.temp,
       spo2: parsed.data.spo2,
-      wt: parsed.data.wt || '64kg',
+      wt: wtVal,
       vitalsRecordedAt: new Date().toISOString(),
     });
     if (!ok) {
@@ -222,7 +251,17 @@ opdRouter.post(
       return;
     }
 
-    const updated = await db.getDoc(`tenants/${tenantId}/opd_queue`, tokenId);
+    const updated = await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_queue`, tokenId);
+    if (updated?.uhid) {
+      await db.updateDoc('global_patients', String(updated.uhid), {
+        vitals: {
+          bp: parsed.data.bp,
+          temp: parsed.data.temp,
+          spo2: parsed.data.spo2,
+          weight: wtVal || '—',
+        },
+      });
+    }
     res.json({ token: updated });
   }
 );
@@ -288,14 +327,17 @@ opdRouter.post(
           patientName: String(token.patientName),
           estMinutes: newEst,
         });
-        await sendNotification({
-          tenantId,
-          channel: 'WHATSAPP',
-          recipientPhone: String(token.phone || '+91 98765 43210'),
-          template: 'OPD_1HR_QUEUE_ALERT',
-          message: `1-Hour Advance Alert: Token #${nextRunning} is now running. Your Token #${tokNum} (${token.patientName}) will be called in ~${newEst} mins.`,
-          metadata: { tokenNumber: tokNum, runningToken: nextRunning, estMinutes: newEst },
-        });
+        const recipientPhone = String(token.phone || '').trim();
+        if (recipientPhone) {
+          await sendNotification({
+            tenantId,
+            channel: 'WHATSAPP',
+            recipientPhone,
+            template: 'OPD_1HR_QUEUE_ALERT',
+            message: `1-Hour Advance Alert: Token #${nextRunning} is now running. Your Token #${tokNum} (${token.patientName}) will be called in ~${newEst} mins.`,
+            metadata: { tokenNumber: tokNum, runningToken: nextRunning, estMinutes: newEst },
+          });
+        }
       }
 
       await db.updateDoc(`tenants/${tenantId}/opd_queue`, String(token.id), {

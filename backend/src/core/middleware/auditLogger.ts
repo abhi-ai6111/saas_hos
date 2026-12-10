@@ -2,10 +2,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { db } from '../db/firebaseClient.js';
 import { sha256Digest } from '../security/cryptoService.js';
 
-let lastChainHash = 'GENESIS_MEDOS_AUDIT_CHAIN';
+const lastChainHashByTenant = new Map<string, string>();
+const sequenceByTenant = new Map<string, number>();
 
 export interface AuditLogEntry {
   id: string;
+  sequence: number;
   tenantId: string;
   actorUid: string;
   actorRole: string;
@@ -27,23 +29,29 @@ export async function writeAuditEvent(params: {
   action: string;
   statusCode: number;
 }): Promise<AuditLogEntry> {
-  const id = `audit-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+  const sequence = (sequenceByTenant.get(params.tenantId) || 0) + 1;
+  sequenceByTenant.set(params.tenantId, sequence);
+  const id = `audit-${String(sequence).padStart(6, '0')}-${Date.now()}`;
   const timestamp = new Date().toISOString();
+  const previousHash =
+    lastChainHashByTenant.get(params.tenantId) || `GENESIS_MEDOS_AUDIT_CHAIN:${params.tenantId}`;
   const payload = JSON.stringify({
     id,
+    sequence,
     ...params,
     timestamp,
-    previousHash: lastChainHash,
+    previousHash,
   });
   const entryHash = sha256Digest(payload);
   const entry: AuditLogEntry = {
     id,
+    sequence,
     ...params,
     timestamp,
-    previousHash: lastChainHash,
+    previousHash,
     entryHash,
   };
-  lastChainHash = entryHash;
+  lastChainHashByTenant.set(params.tenantId, entryHash);
 
   await db.setDoc(`tenants/${params.tenantId}/audit_logs`, id, entry as unknown as Record<string, unknown>);
   return entry;

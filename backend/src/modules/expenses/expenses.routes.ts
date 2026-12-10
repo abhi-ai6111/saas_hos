@@ -3,7 +3,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { db, uploadVaultFile } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
-import { requireHospitalAdminOnly } from '../../core/middleware/rbacGuard.js';
+import { assertTenantAccess, requireHospitalAdminOnly } from '../../core/middleware/rbacGuard.js';
 
 export const expensesRouter = Router();
 
@@ -19,8 +19,8 @@ const createExpenseSchema = z.object({
   date: z.string().max(30).optional(),
 });
 
-// Enforce Hospital Admin Exclusive Lock on EVERY route in this module (403 for all other roles)
-expensesRouter.use(requireHospitalAdminOnly);
+// Enforce Hospital Admin Exclusive Lock on EVERY expenses route (403 for all other roles)
+expensesRouter.use('/:id/expenses', requireHospitalAdminOnly);
 
 /**
  * GET /api/v1/tenants/:id/expenses/analytics
@@ -28,6 +28,7 @@ expensesRouter.use(requireHospitalAdminOnly);
  */
 expensesRouter.get('/:id/expenses/analytics', async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
 
   const [expenses, opdReceipts, pharmacyInvoices, ipdSettlements] = await Promise.all([
     db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/expenses`),
@@ -115,6 +116,7 @@ expensesRouter.get('/:id/expenses/analytics', async (req, res) => {
  */
 expensesRouter.post('/:id/expenses', upload.single('receipt'), async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const parsed = createExpenseSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Enter a valid vendor name, category, and amount.' });
@@ -160,6 +162,7 @@ expensesRouter.post('/:id/expenses', upload.single('receipt'), async (req, res) 
  */
 expensesRouter.delete('/:id/expenses/:expenseId', async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const deleted = await db.deleteDoc(`tenants/${tenantId}/expenses`, req.params.expenseId);
   if (!deleted) {
     res.status(404).json({ error: 'Expense entry not found' });

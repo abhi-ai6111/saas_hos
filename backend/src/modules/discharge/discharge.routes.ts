@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
 import {
+  assertDoctorOwnership,
   blockSaasSupportClinicalAccess,
   getDoctorIsolationFilter,
   requireRoles,
@@ -182,6 +183,9 @@ dischargeRouter.post(
     const bed = await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/ipd_beds`, data.bedId);
     if (!bed || bed.status !== 'Occupied') {
       res.status(404).json({ error: `No active admission found in bed ${data.bedId}.` });
+      return;
+    }
+    if (!assertDoctorOwnership(req, res, bed.doctorId ? String(bed.doctorId) : null)) {
       return;
     }
 

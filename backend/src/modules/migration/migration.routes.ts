@@ -46,10 +46,12 @@ migrationRouter.get(
   }
 );
 
+const stagedRowsByTenant = new Map<string, Record<string, string>[]>();
+
 /**
  * POST /api/v1/migration/map-columns
- * Accepts uploaded CSV file OR JSON { fileName, headers, sampleRows },
- * sends headers + top 5 rows to Gemini API (gemini-4-hydrogen) to auto-map legacy columns to MedOS fields.
+ * Accepts uploaded CSV file OR JSON { fileName, headers, sampleRows, rows },
+ * sends headers + top 5 rows to Gemini API to auto-map legacy columns to MedOS fields.
  */
 migrationRouter.post(
   '/map-columns',
@@ -60,6 +62,7 @@ migrationRouter.post(
 
     let fileName = String(req.body?.fileName || 'uploaded_legacy_patients.csv');
     let headers: string[] = [];
+    let allRows: Record<string, string>[] = [];
     let sampleRows: Record<string, string>[] = [];
     let totalRows = 0;
 
@@ -67,12 +70,18 @@ migrationRouter.post(
       fileName = req.file.originalname;
       const parsed = parseCsvText(req.file.buffer.toString('utf8'));
       headers = parsed.headers;
+      allRows = parsed.rows;
       sampleRows = parsed.rows.slice(0, 5);
       totalRows = parsed.rows.length;
     } else if (Array.isArray(req.body?.headers)) {
       headers = req.body.headers.map(String);
-      sampleRows = Array.isArray(req.body?.sampleRows) ? req.body.sampleRows.slice(0, 5) : [];
-      totalRows = Number(req.body?.totalRows || sampleRows.length || 120000);
+      allRows = Array.isArray(req.body?.rows)
+        ? (req.body.rows as Record<string, string>[])
+        : Array.isArray(req.body?.sampleRows)
+        ? (req.body.sampleRows as Record<string, string>[])
+        : [];
+      sampleRows = allRows.slice(0, 5);
+      totalRows = Number(req.body?.totalRows ?? allRows.length);
     } else {
       res.status(400).json({ error: 'Upload a CSV file or provide headers & sampleRows.' });
       return;
@@ -83,12 +92,14 @@ migrationRouter.post(
       return;
     }
 
+    stagedRowsByTenant.set(tenantId, allRows);
+
     try {
       const mappings = await mapLegacyColumnsWithGemini(headers, sampleRows);
       const job = {
         id: 'active_job',
         fileName,
-        totalRows: totalRows || 120000,
+        totalRows,
         processedRows: 0,
         duplicatePhonesMerged: 0,
         status: 'mapped',
@@ -107,7 +118,7 @@ migrationRouter.post(
 
 /**
  * POST /api/v1/migration/process-chunk
- * Streams 500-row chunks via Firestore BulkWriter (`db.bulkUpsert`) with blind-index phone deduplication.
+ * Streams 500-row chunks via Firestore BulkWriter (`db.bulkUpsert`) with HMAC-SHA256 blind-index phone deduplication.
  */
 migrationRouter.post(
   '/process-chunk',
@@ -125,20 +136,42 @@ migrationRouter.post(
 
     const totalRows = Number(job.totalRows || 0);
     const prevProcessed = Number(job.processedRows || 0);
-    const batchSize = Math.min(500, Math.max(0, totalRows - prevProcessed));
-    const displayIncrement = Number(req.body?.chunkRows || 500);
-    const nextProcessed = Math.min(totalRows, prevProcessed + displayIncrement);
+    const stagedRows = stagedRowsByTenant.get(tenantId) || [];
+    const requestedChunk = Math.min(500, Math.max(1, Number(req.body?.chunkRows || 500)));
 
-    const rowsToWrite = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 500) : [];
-    const seenPhones = new Set<string>();
+    const explicitRows = Array.isArray(req.body?.rows)
+      ? (req.body.rows as Record<string, string>[]).slice(0, 500)
+      : [];
+    const rowsToWrite =
+      explicitRows.length > 0
+        ? explicitRows
+        : stagedRows.slice(prevProcessed, prevProcessed + requestedChunk);
+
+    const existingArchive = await db.listCollection<Record<string, unknown>>(
+      `tenants/${tenantId}/migrated_archive`
+    );
+    const seenPhones = new Set<string>(
+      existingArchive.map((e) => String(e.phoneBlindIndex || '')).filter(Boolean)
+    );
     let duplicatesMergedInChunk = 0;
 
     if (rowsToWrite.length > 0) {
+      const mappings = Array.isArray(job.mappings)
+        ? (job.mappings as Array<{ sourceColumn: string; targetField: string }>)
+        : [];
+      const phoneCol = mappings.find((m) =>
+        m.targetField.toLowerCase().includes('phone')
+      )?.sourceColumn;
+      const nameCol = mappings.find((m) =>
+        m.targetField.toLowerCase().includes('name')
+      )?.sourceColumn;
+
       const bulkEntries: Array<{ id: string; data: Record<string, unknown> }> = [];
       for (let i = 0; i < rowsToWrite.length; i++) {
-        const r = rowsToWrite[i] as Record<string, string>;
-        const phone = r.Pt_Mobile || r.phone || '';
-        const blindIdx = createBlindIndex(phone || `row-${i}`);
+        const r = rowsToWrite[i];
+        const phone = String((phoneCol ? r[phoneCol] : undefined) || r.Pt_Mobile || r.phone || r.mobile || '').trim();
+        const name = String((nameCol ? r[nameCol] : undefined) || r.Patient_Full_Name || r.name || `Migrated Patient #${prevProcessed + i + 1}`).trim();
+        const blindIdx = createBlindIndex(phone || `row-${prevProcessed + i}`);
         if (phone && seenPhones.has(blindIdx)) {
           duplicatesMergedInChunk += 1;
         }
@@ -150,27 +183,32 @@ migrationRouter.post(
             uhid,
             phoneBlindIndex: blindIdx,
             phoneEncrypted: encryptField(phone),
-            nameEncrypted: encryptField(r.Patient_Full_Name || r.name || `Migrated Patient #${i + 1}`),
+            nameEncrypted: encryptField(name),
             tier: 'cold_archive',
             migratedAt: new Date().toISOString(),
           },
         });
       }
       await db.bulkUpsert(`tenants/${tenantId}/migrated_archive`, bulkEntries);
-    } else if (batchSize > 0) {
-      const chunkId = `chunk-${Math.floor(nextProcessed / 500)}`;
+    } else if (totalRows > prevProcessed) {
+      const chunkId = `chunk-${Math.floor((prevProcessed + requestedChunk) / 500)}`;
       await db.bulkUpsert(`tenants/${tenantId}/migration_chunks`, [
         {
           id: chunkId,
           data: {
             chunkId,
-            rowsProcessed: nextProcessed - prevProcessed,
+            rowsProcessed: Math.min(requestedChunk, totalRows - prevProcessed),
             batchSize: 500,
             completedAt: new Date().toISOString(),
           },
         },
       ]);
-      duplicatesMergedInChunk = 0;
+    }
+
+    const processedDelta = rowsToWrite.length > 0 ? rowsToWrite.length : Math.min(requestedChunk, Math.max(0, totalRows - prevProcessed));
+    const nextProcessed = Math.min(totalRows, prevProcessed + processedDelta);
+    if (nextProcessed >= totalRows) {
+      stagedRowsByTenant.delete(tenantId);
     }
 
     const updatedJob = {
@@ -185,3 +223,4 @@ migrationRouter.post(
     res.json({ job: updatedJob, duplicatesMergedInChunk });
   }
 );
+

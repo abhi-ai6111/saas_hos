@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
 import { writeAuditEvent } from '../../core/middleware/auditLogger.js';
+import { assertTenantAccess } from '../../core/middleware/rbacGuard.js';
 import { decryptField } from '../../core/security/cryptoService.js';
 import { createZipBuffer } from './zipBuilder.js';
 
@@ -68,6 +69,7 @@ async function canExportTenantData(
  */
 exportRouter.get('/:tenantId/export/status', async (req, res) => {
   const tenantId = req.params.tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const permitted = await canExportTenantData(req.auth?.role, tenantId);
   if (!permitted) {
     res.status(403).json({
@@ -102,6 +104,7 @@ exportRouter.get('/:tenantId/export/status', async (req, res) => {
  */
 exportRouter.get('/:tenantId/export', async (req, res) => {
   const tenantId = req.params.tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const permitted = await canExportTenantData(req.auth?.role, tenantId);
 
   if (!permitted) {
@@ -131,6 +134,7 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
     tpaClaims,
     expenses,
     staffList,
+    dischargesRaw,
   ] = await Promise.all([
     db.getDoc<Record<string, unknown>>('tenants', tenantId),
     db.listCollection<Record<string, unknown>>('global_patients'),
@@ -143,6 +147,7 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
     db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/tpa_claims`),
     db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/expenses`),
     db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/staff`),
+    db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/discharges`),
   ]);
 
   if (!tenant) {
@@ -224,6 +229,8 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
     nursingNote: String(b.nursingNote || ''),
   }));
 
+  const patientNameByUhid = new Map(tenantPatients.map((p) => [p.uhid, p.name]));
+
   const billingRows = [
     ...opdReceipts.map((r) => ({
       invoiceType: 'OPD_RECEIPT',
@@ -235,20 +242,23 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
       status: String(r.status || ''),
       amount: Number(r.amount || 0),
     })),
-    ...ipdBillItems.map((i) => ({
-      invoiceType: 'IPD_LINE_ITEM',
-      id: String(i.id || ''),
-      uhid: String(i.uhid || 'MED-2026-00102'),
-      patientName: 'Lakshmi Devi',
-      particulars: `${String(i.particulars || '')} (${String(i.qtyLabel || '')})`,
-      paymentMode: 'IPD Consolidated',
-      status: 'Billed',
-      amount: Number(i.total || 0),
-    })),
+    ...ipdBillItems.map((i) => {
+      const uhidVal = String(i.uhid || '');
+      return {
+        invoiceType: 'IPD_LINE_ITEM',
+        id: String(i.id || ''),
+        uhid: uhidVal,
+        patientName: patientNameByUhid.get(uhidVal) || String(i.patientName || ''),
+        particulars: `${String(i.particulars || '')} (${String(i.qtyLabel || '')})`,
+        paymentMode: 'IPD Consolidated',
+        status: 'Billed',
+        amount: Number(i.total || 0),
+      };
+    }),
     ...tpaClaims.map((t) => ({
       invoiceType: 'TPA_CLAIM',
       id: String(t.claimId || t.id || ''),
-      uhid: '',
+      uhid: String(t.uhid || ''),
       patientName: String(t.patientName || ''),
       particulars: `TPA: ${String(t.provider || '')} (${String(t.bed || '')})`,
       paymentMode: 'Insurance TPA',
@@ -256,6 +266,25 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
       amount: Number(t.approvedAmount || 0),
     })),
   ];
+
+  const dischargeRows = dischargesRaw.map((d) => ({
+    dischargeNumber: String(d.dischargeNumber || d.id || ''),
+    uhid: String(d.uhid || ''),
+    patientName: String(d.patientName || ''),
+    bedId: String(d.bedId || ''),
+    attendingDoctor: String(d.attendingDoctor || ''),
+    dischargeDate: String(d.dischargeDate || ''),
+    dischargeType: String(d.dischargeType || ''),
+    conditionAtDischarge: String(d.conditionAtDischarge || ''),
+    finalDiagnosis: d.finalDiagnosisEncrypted
+      ? safeDecrypt(d.finalDiagnosisEncrypted)
+      : String(d.finalDiagnosis || ''),
+    hospitalCourse: d.hospitalCourseEncrypted
+      ? safeDecrypt(d.hospitalCourseEncrypted)
+      : '',
+    followUpDate: String(d.followUpDate || ''),
+    finalBillAmount: Number(d.finalBillAmount || 0),
+  }));
 
   const expenseRows = expenses.map((e) => ({
     id: String(e.id || ''),
@@ -364,6 +393,7 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
         pharmacyOrders: pharmacyRows.length,
         labReports: labRows.length,
         ipdBeds: ipdRows.length,
+        discharges: dischargeRows.length,
         billingRecords: billingRows.length,
         expenses: expenseRows.length,
       },
@@ -372,6 +402,7 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
       pharmacyInventory: pharmacyRows,
       labReports: labRows,
       ipdAdmissions: ipdRows,
+      discharges: dischargeRows,
       billingInvoices: billingRows,
       expenses: expenseRows,
       abdmFhirBundle,
@@ -437,6 +468,13 @@ exportRouter.get('/:tenantId/export', async (req, res) => {
       content: toCsv(
         ['invoiceType', 'id', 'uhid', 'patientName', 'particulars', 'paymentMode', 'status', 'amount'],
         billingRows
+      ),
+    },
+    {
+      name: 'discharges.csv',
+      content: toCsv(
+        ['dischargeNumber', 'uhid', 'patientName', 'bedId', 'attendingDoctor', 'dischargeDate', 'dischargeType', 'conditionAtDischarge', 'finalDiagnosis', 'hospitalCourse', 'followUpDate', 'finalBillAmount'],
+        dischargeRows
       ),
     },
     {

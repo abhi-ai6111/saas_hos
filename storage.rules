@@ -1,14 +1,23 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    match /tenants/{tenantId}/expense-receipts/{allPaths=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.tenantId == tenantId
+        && request.auth.token.role == 'HOSPITAL_ADMIN';
+    }
     match /tenants/{tenantId}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.token.tenantId == tenantId;
+      allow read, write: if request.auth != null
+        && request.auth.token.tenantId == tenantId
+        && request.auth.token.role != 'SAAS_SUPPORT';
     }
     match /uhid-vault/{uhid}/{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if request.auth != null
+        && request.auth.token.role in ['HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'DOCTOR', 'NURSE', 'LAB_TECH', 'PHARMACIST', 'PATIENT'];
     }
     match /{allPaths=**} {
       allow read, write: if false;
     }
   }
 }
+

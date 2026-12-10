@@ -105,37 +105,82 @@ export interface ColumnMappingItem {
   rationale: string;
 }
 
+function heuristicMapColumns(headers: string[]): ColumnMappingItem[] {
+  return headers.map((header) => {
+    const h = header.toLowerCase();
+    if (/phone|mobile|contact|tel|whatsapp/.test(h)) {
+      return { sourceColumn: header, targetField: 'Family Phone (+91 Key)', confidence: 98, rationale: 'Matched mobile/phone header pattern' };
+    }
+    if (/name|patient|pt_name|full_name/.test(h)) {
+      return { sourceColumn: header, targetField: 'Full Name (Individual UHID)', confidence: 97, rationale: 'Matched patient name header pattern' };
+    }
+    if (/age|gender|sex|dob/.test(h)) {
+      return { sourceColumn: header, targetField: 'Age / Gender', confidence: 95, rationale: 'Matched demographic header pattern' };
+    }
+    if (/relat/.test(h)) {
+      return { sourceColumn: header, targetField: 'Relation', confidence: 94, rationale: 'Matched family relation header' };
+    }
+    if (/blood|bg/.test(h)) {
+      return { sourceColumn: header, targetField: 'Blood Group', confidence: 95, rationale: 'Matched blood group header' };
+    }
+    if (/batch|lot/.test(h)) {
+      return { sourceColumn: header, targetField: 'Pharmacy Batch # (FEFO)', confidence: 95, rationale: 'Matched pharmacy batch header' };
+    }
+    if (/exp|expiry/.test(h)) {
+      return { sourceColumn: header, targetField: 'Expiry Date', confidence: 95, rationale: 'Matched expiry date header' };
+    }
+    if (/diag|note|complaint|rx/.test(h)) {
+      return { sourceColumn: header, targetField: 'Diagnosis / Notes', confidence: 92, rationale: 'Matched clinical note header' };
+    }
+    if (/fee|amount|charge|bill/.test(h)) {
+      return { sourceColumn: header, targetField: 'Consultation Fee', confidence: 93, rationale: 'Matched billing amount header' };
+    }
+    return { sourceColumn: header, targetField: 'Ignore / Custom Metadata', confidence: 85, rationale: 'Unmapped custom column preserved as metadata' };
+  });
+}
+
 export async function mapLegacyColumnsWithGemini(
   headers: string[],
   sampleRows: Record<string, string>[]
 ): Promise<ColumnMappingItem[]> {
-  const ai = createGeminiClient();
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents:
-      `You are a hospital HMS data migration engineer. Map each legacy CSV/Excel column header to the best MedOS Cloud canonical target field.\n` +
-      `Canonical MedOS fields: Family Phone (+91 Key), Full Name (Individual UHID), Age / Gender, Relation, Blood Group, Pharmacy Batch # (FEFO), Expiry Date, Diagnosis / Notes, Consultation Fee, Ignore / Custom Metadata.\n\n` +
-      `Headers: ${JSON.stringify(headers)}\n` +
-      `Top 5 Sample Rows: ${JSON.stringify(sampleRows.slice(0, 5))}`,
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            sourceColumn: { type: Type.STRING },
-            targetField: { type: Type.STRING },
-            confidence: { type: Type.NUMBER },
-            rationale: { type: Type.STRING },
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    return heuristicMapColumns(headers);
+  }
+
+  try {
+    const ai = createGeminiClient();
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents:
+        `You are a hospital HMS data migration engineer. Map each legacy CSV/Excel column header to the best MedOS Cloud canonical target field.\n` +
+        `Canonical MedOS fields: Family Phone (+91 Key), Full Name (Individual UHID), Age / Gender, Relation, Blood Group, Pharmacy Batch # (FEFO), Expiry Date, Diagnosis / Notes, Consultation Fee, Ignore / Custom Metadata.\n\n` +
+        `Headers: ${JSON.stringify(headers)}\n` +
+        `Top 5 Sample Rows: ${JSON.stringify(sampleRows.slice(0, 5))}`,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              sourceColumn: { type: Type.STRING },
+              targetField: { type: Type.STRING },
+              confidence: { type: Type.NUMBER },
+              rationale: { type: Type.STRING },
+            },
+            required: ['sourceColumn', 'targetField', 'confidence', 'rationale'],
           },
-          required: ['sourceColumn', 'targetField', 'confidence', 'rationale'],
         },
       },
-    },
-  });
+    });
 
-  const text = (response.text ?? '[]').trim();
-  const parsed = JSON.parse(text) as ColumnMappingItem[];
-  return Array.isArray(parsed) ? parsed : [];
+    const text = (response.text ?? '[]').trim();
+    const parsed = JSON.parse(text) as ColumnMappingItem[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : heuristicMapColumns(headers);
+  } catch (err) {
+    console.warn('[MedOS Migration] Gemini API unavailable, falling back to local column mapper:', err);
+    return heuristicMapColumns(headers);
+  }
 }
+

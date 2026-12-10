@@ -5,6 +5,7 @@ import { extractPrescriptionFromImage } from '../../core/ai/geminiClient.js';
 import { db, uploadVaultFile } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
 import {
+  assertDoctorOwnership,
   blockSaasSupportClinicalAccess,
   getDoctorIsolationFilter,
   requireRoles,
@@ -44,14 +45,20 @@ emrRouter.get(
   blockSaasSupportClinicalAccess,
   requireRoles('DOCTOR', 'HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'NURSE'),
   async (req, res) => {
+    const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
     const doctorFilter = getDoctorIsolationFilter(req);
     let patients = await db.listCollection<Record<string, unknown>>('global_patients');
+
+    // Scope EMR patients to those linked to the active hospital tenant
+    patients = patients.filter((p) => {
+      const tenants = Array.isArray(p.tenantIds) ? (p.tenantIds as string[]) : [];
+      return tenants.length === 0 || tenants.includes(tenantId);
+    });
 
     if (doctorFilter.doctorId) {
       patients = patients.filter((p) => p.assignedDoctorId === doctorFilter.doctorId);
     }
 
-    const tenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
     const staffList = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/staff`);
     const activeDoctorStaff = staffList.find(
       (s) =>
@@ -59,26 +66,52 @@ emrRouter.get(
         Boolean(s.hprDoctorId)
     );
 
-    const hydrated = patients.map((p) => ({
-      id: String(p.id || p.uhid),
-      uhid: String(p.uhid),
-      name: p.nameEncrypted ? decryptField(String(p.nameEncrypted)) : String(p.name || ''),
-      phone: p.phoneEncrypted ? decryptField(String(p.phoneEncrypted)) : String(p.phone || ''),
-      ageGender: String(p.ageGender || ''),
-      relation: String(p.relation || ''),
-      bloodGroup: String(p.bloodGroup || ''),
-      abhaNumber: p.abhaNumberEncrypted ? decryptField(String(p.abhaNumberEncrypted)) : undefined,
-      abhaAddress: p.abhaAddress ? String(p.abhaAddress) : undefined,
-      abdmVerified: Boolean(p.abhaNumberEncrypted || p.abhaAddress),
-      allergy: p.allergyEncrypted ? decryptField(String(p.allergyEncrypted)) : undefined,
-      vitals: p.vitals,
-      assignedDoctorId: p.assignedDoctorId,
-      assignedDoctorName: p.assignedDoctorName,
-      clinicalNotes: p.clinicalNotesEncrypted
+    const hydrated = patients.map((p) => {
+      const fullTimeline = Array.isArray(p.timeline)
+        ? (p.timeline as Array<Record<string, unknown>>)
+        : [];
+      const consentedTenants = Array.isArray(p.consentedTenantIds)
+        ? (p.consentedTenantIds as string[])
+        : [];
+      const hasExternalConsent = consentedTenants.includes(tenantId);
+
+      const localTimeline = fullTimeline.filter(
+        (item) => !item.tenantId || String(item.tenantId) === tenantId
+      );
+      const externalTimeline = fullTimeline.filter(
+        (item) => Boolean(item.tenantId) && String(item.tenantId) !== tenantId
+      );
+      const crossHospitalLocked = externalTimeline.length > 0 && !hasExternalConsent;
+
+      const rawNotes = p.clinicalNotesEncrypted
         ? decryptField(String(p.clinicalNotesEncrypted))
-        : '',
-      timeline: Array.isArray(p.timeline) ? p.timeline : [],
-    }));
+        : '';
+      const notesOwnedByOtherTenant =
+        Boolean(p.clinicalNotesTenantId) && String(p.clinicalNotesTenantId) !== tenantId;
+      const visibleNotes =
+        notesOwnedByOtherTenant && !hasExternalConsent ? '' : rawNotes;
+
+      return {
+        id: String(p.id || p.uhid),
+        uhid: String(p.uhid),
+        name: p.nameEncrypted ? decryptField(String(p.nameEncrypted)) : String(p.name || ''),
+        phone: p.phoneEncrypted ? decryptField(String(p.phoneEncrypted)) : String(p.phone || ''),
+        ageGender: String(p.ageGender || ''),
+        relation: String(p.relation || ''),
+        bloodGroup: String(p.bloodGroup || ''),
+        abhaNumber: p.abhaNumberEncrypted ? decryptField(String(p.abhaNumberEncrypted)) : undefined,
+        abhaAddress: p.abhaAddress ? String(p.abhaAddress) : undefined,
+        abdmVerified: Boolean(p.abhaNumberEncrypted || p.abhaAddress),
+        allergy: p.allergyEncrypted ? decryptField(String(p.allergyEncrypted)) : undefined,
+        vitals: p.vitals,
+        assignedDoctorId: p.assignedDoctorId,
+        assignedDoctorName: p.assignedDoctorName,
+        clinicalNotes: visibleNotes,
+        crossHospitalLocked,
+        externalRecordsCount: externalTimeline.length,
+        timeline: crossHospitalLocked ? localTimeline : fullTimeline,
+      };
+    });
 
     res.json({
       strictDoctorIsolation: Boolean(doctorFilter.doctorId),
@@ -107,6 +140,18 @@ emrRouter.post(
     const phone = String(req.body?.phone || '').trim();
     if (!uhid || !patientName) {
       res.status(400).json({ error: 'Select a patient before scanning a prescription.' });
+      return;
+    }
+
+    const patientCheck = await db.getDoc<Record<string, unknown>>('global_patients', uhid);
+    if (
+      patientCheck &&
+      !assertDoctorOwnership(
+        req,
+        res,
+        patientCheck.assignedDoctorId ? String(patientCheck.assignedDoctorId) : null
+      )
+    ) {
       return;
     }
 
@@ -226,6 +271,21 @@ emrRouter.post(
       return;
     }
 
+    const existingPatientCheck = await db.getDoc<Record<string, unknown>>(
+      'global_patients',
+      parsed.data.uhid
+    );
+    if (
+      existingPatientCheck &&
+      !assertDoctorOwnership(
+        req,
+        res,
+        existingPatientCheck.assignedDoctorId ? String(existingPatientCheck.assignedDoctorId) : null
+      )
+    ) {
+      return;
+    }
+
     const consultationId = `emr-${Date.now()}`;
     await db.setDoc(`tenants/${tenantId}/consultations`, consultationId, {
       id: consultationId,
@@ -285,7 +345,7 @@ emrRouter.post(
       await db.setDoc(`tenants/${tenantId}/lab_orders`, labId, createdLabOrder);
     }
 
-    // Also append consultation summary to patient's Unified Health Timeline
+    // Also append consultation summary to patient's Unified Health Timeline & advance queue token
     const existingPatient = await db.getDoc<Record<string, unknown>>('global_patients', parsed.data.uhid);
     if (existingPatient) {
       const tenant = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
@@ -293,25 +353,55 @@ emrRouter.post(
       const timeline = Array.isArray(existingPatient.timeline)
         ? [...(existingPatient.timeline as unknown[])]
         : [];
+      const vitalsObj = existingPatient.vitals as Record<string, string> | undefined;
+      const vitalsNote =
+        vitalsObj?.bp && vitalsObj.bp !== '—'
+          ? ` · Vitals BP ${vitalsObj.bp}, SpO2 ${vitalsObj.spo2 || '—'}`
+          : '';
       timeline.unshift({
         id: `tl-rx-${Date.now()}`,
+        tenantId,
         dateLabel: `Today · ${hospitalName}`,
         hospital: hospitalName,
-        title: `Consultation: ${parsed.data.diagnosis}${
-          parsed.data.medicines.length > 0 ? ` (${parsed.data.medicines.length} medicines)` : ''
+        title: `Consultation: ${parsed.data.diagnosis}${vitalsNote}${
+          parsed.data.medicines.length > 0
+            ? ` (${parsed.data.medicines.map((m) => m.name).join(', ')})`
+            : ''
         }`,
         category: 'Rx',
       });
       await db.updateDoc('global_patients', parsed.data.uhid, {
         clinicalNotesEncrypted: encryptField(parsed.data.diagnosis),
+        clinicalNotesTenantId: tenantId,
         timeline,
       });
     }
+
+    // Advance OPD running token cleanly on consultation save
+    const queueMeta =
+      (await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_meta`, 'queue_state')) || {
+        runningToken: 0,
+        avgMinutesPerPatient: 8,
+        completedCount: 0,
+      };
+    const nextRunning = Number(queueMeta.runningToken || 0) + 1;
+    await db.setDoc(
+      `tenants/${tenantId}/opd_meta`,
+      'queue_state',
+      {
+        ...queueMeta,
+        runningToken: nextRunning,
+        completedCount: Number(queueMeta.completedCount || 0) + 1,
+        updatedAt: new Date().toISOString(),
+      },
+      true
+    );
 
     res.status(201).json({
       consultationId,
       pushedMedsCount: pushedMeds.length,
       labOrder: createdLabOrder,
+      runningToken: nextRunning,
     });
   }
 );

@@ -5,6 +5,7 @@ import { getLocalUploadsDir, getStorageMode, initializeDataLayer } from './core/
 import { seedInitialDataIfEmpty } from './core/db/seedService.js';
 import { immutableAuditMiddleware } from './core/middleware/auditLogger.js';
 import { authenticateRequest } from './core/middleware/rbacGuard.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { billingRouter } from './modules/billing/billing.routes.js';
 import { dischargeRouter } from './modules/discharge/discharge.routes.js';
 import { emrRouter } from './modules/emr/emr.routes.js';
@@ -69,6 +70,9 @@ export function createMedosApiRouter(): Router {
       timestamp: new Date().toISOString(),
     });
   });
+
+  // Public Authentication Routes (Login / Patient Portal Sign-In / Session Check)
+  api.use('/auth', authRouter);
 
   // Auth, Tenant Context, and Immutable Audit Logger for all protected API routes
   api.use(authenticateRequest);

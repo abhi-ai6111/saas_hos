@@ -107,13 +107,13 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
         const p = item.payload;
         const meta =
           (await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/opd_meta`, 'queue_state')) || {
-            runningToken: 12,
+            runningToken: 0,
             avgMinutesPerPatient: 8,
           };
         const existingTokens = await db.listCollection<Record<string, unknown>>(
           `tenants/${tenantId}/opd_queue`
         );
-        const runningToken = Number(meta.runningToken || 12);
+        const runningToken = Number(meta.runningToken || 0);
         const avgMins = Number(meta.avgMinutesPerPatient || 8);
         const maxToken = existingTokens.reduce(
           (max, t) => Math.max(max, Number(t.tokenNumber || 0)),
@@ -122,16 +122,16 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
         const nextTokenNumber = maxToken + 1;
         const estMinutes = Math.max(avgMins, (nextTokenNumber - runningToken) * avgMins);
         const shouldAlertNow = estMinutes <= 60;
-        const doctorName = String(p.doctor || 'Dr. Rajesh Sharma');
+        const doctorName = String(p.doctor || 'Attending Doctor');
         const doctorId = doctorName.includes('Meera') ? 'doc-meera' : 'doc-rajesh';
 
         const tokenDoc: Record<string, unknown> = {
           id: `tok-${nextTokenNumber}`,
           tokenNumber: nextTokenNumber,
-          uhid: String(p.uhid || 'MED-2026-00102'),
+          uhid: String(p.uhid || ''),
           patientName: String(p.patientName || 'Offline Patient'),
-          ageGender: String(p.ageGender || '40M'),
-          phone: String(p.phone || '+91 98765 43210'),
+          ageGender: String(p.ageGender || ''),
+          phone: String(p.phone || ''),
           doctorId,
           doctor: doctorName,
           estMinutes,
@@ -143,6 +143,23 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
         };
 
         await db.setDoc(`tenants/${tenantId}/opd_queue`, `tok-${nextTokenNumber}`, tokenDoc);
+
+        if (tokenDoc.uhid) {
+          const existingPatient = await db.getDoc<Record<string, unknown>>(
+            'global_patients',
+            String(tokenDoc.uhid)
+          );
+          if (existingPatient) {
+            const prevTenants = Array.isArray(existingPatient.tenantIds)
+              ? (existingPatient.tenantIds as string[])
+              : [];
+            await db.updateDoc('global_patients', String(tokenDoc.uhid), {
+              tenantIds: Array.from(new Set([...prevTenants, tenantId])),
+              assignedDoctorId: doctorId,
+              assignedDoctorName: doctorName,
+            });
+          }
+        }
 
         const existingReceipts = await db.listCollection(`tenants/${tenantId}/opd_receipts`);
         const receiptId = `OPD-2026-${8819 + existingReceipts.length}`;
@@ -222,11 +239,21 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
           bp: String(item.payload.bp || '120/80'),
           temp: String(item.payload.temp || '98.6°F'),
           spo2: String(item.payload.spo2 || '99%'),
-          wt: String(item.payload.wt || existing.wt || '64kg'),
+          wt: String(item.payload.wt || existing.wt || ''),
           vitalsRecordedAt: new Date().toISOString(),
           syncedFromOffline: true,
         };
         await db.updateDoc(`tenants/${tenantId}/opd_queue`, tokenId, updatedPatch);
+        if (existing.uhid) {
+          await db.updateDoc('global_patients', String(existing.uhid), {
+            vitals: {
+              bp: updatedPatch.bp,
+              temp: updatedPatch.temp,
+              spo2: updatedPatch.spo2,
+              weight: updatedPatch.wt || '—',
+            },
+          });
+        }
         const updatedToken = { ...existing, ...updatedPatch };
         await db.setDoc(
           `tenants/${tenantId}/sync_idempotency`,
@@ -248,7 +275,7 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
       // 3. Replay Pharmacy Dispense / Checkout (with Stock Conflict Detection)
       if (normalizedPath === '/pharmacy/dispense' || normalizedPath === '/pharmacy/checkout') {
         const mode = String(item.payload.mode || 'COLLECT_PAYMENT') as 'COLLECT_PAYMENT' | 'PUSH_TO_IPD';
-        const uhid = String(item.payload.uhid || 'MED-2026-00102');
+        const uhid = String(item.payload.uhid || '');
         const orderType = String(item.payload.orderType || 'OPD').toUpperCase();
 
         let items = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`);
@@ -314,15 +341,37 @@ syncRouter.post('/batch', blockSaasSupportClinicalAccess, async (req, res) => {
 
         let resultData: Record<string, unknown>;
         if (mode === 'PUSH_TO_IPD') {
+          const beds = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/ipd_beds`);
+          const targetBed =
+            beds.find((b) => b.status === 'Occupied' && String(b.uhid) === uhid) ||
+            beds.find((b) => b.status === 'Occupied');
+          const targetUhid = targetBed ? String(targetBed.uhid) : uhid;
+          const ipdPharmId = `ipd-pharm-${targetUhid}`;
           const existingIpdPharm = await db.getDoc<Record<string, unknown>>(
             `tenants/${tenantId}/ipd_bill_items`,
-            'ipd-3'
+            ipdPharmId
           );
-          const nextTotal = Number(existingIpdPharm?.total || 14850) + Math.round(grandTotal);
-          await db.updateDoc(`tenants/${tenantId}/ipd_bill_items`, 'ipd-3', {
-            total: nextTotal,
-            updatedAt: new Date().toISOString(),
-          });
+          const nextTotal = Number(existingIpdPharm?.total || 0) + Math.round(grandTotal);
+          await db.setDoc(
+            `tenants/${tenantId}/ipd_bill_items`,
+            ipdPharmId,
+            {
+              id: ipdPharmId,
+              uhid: targetUhid,
+              particulars: 'Pharmacy IPD Orders',
+              details: items.map((i) => String(i.name)).slice(0, 3).join(', ') || 'Ward Medicines + GST',
+              qtyLabel: `${items.length} Items`,
+              rate: null,
+              total: nextTotal,
+              updatedAt: new Date().toISOString(),
+            },
+            true
+          );
+          if (targetBed) {
+            await db.updateDoc(`tenants/${tenantId}/ipd_beds`, String(targetBed.bedId), {
+              runningBill: Number(targetBed.runningBill || 0) + Math.round(grandTotal),
+            });
+          }
           resultData = {
             mode,
             pushedAmount: grandTotal,

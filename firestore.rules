@@ -2,15 +2,31 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // All client traffic routes through the hardened MedOS Express API using Firebase Admin SDK.
-    // Direct client SDK access is locked down by default with tenant isolation.
-    match /tenants/{tenantId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.token.tenantId == tenantId;
+    // Direct client SDK access is strictly locked down by tenant, role, and immutability rules.
+    match /tenants/{tenantId}/expenses/{expenseId} {
+      allow read, write: if request.auth != null
+        && request.auth.token.tenantId == tenantId
+        && request.auth.token.role == 'HOSPITAL_ADMIN';
+    }
+    match /tenants/{tenantId}/audit_logs/{logId} {
+      allow read: if request.auth != null
+        && request.auth.token.tenantId == tenantId
+        && request.auth.token.role in ['HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'SAAS_SUPPORT'];
+      allow create: if request.auth != null && request.auth.token.tenantId == tenantId;
+      allow update, delete: if false;
+    }
+    match /tenants/{tenantId}/{collection}/{docId} {
+      allow read, write: if request.auth != null
+        && request.auth.token.tenantId == tenantId
+        && request.auth.token.role != 'SAAS_SUPPORT';
     }
     match /global_patients/{uhid} {
-      allow read, write: if request.auth != null && request.auth.token.role in ['HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'DOCTOR', 'RECEPTIONIST'];
+      allow read, write: if request.auth != null
+        && request.auth.token.role in ['HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'NURSE'];
     }
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
+

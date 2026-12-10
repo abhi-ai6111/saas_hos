@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db, uploadVaultFile } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
 import {
+  assertDoctorOwnership,
   blockSaasSupportClinicalAccess,
   getDoctorIsolationFilter,
   requireRoles,
@@ -150,14 +151,22 @@ ipdRouter.post(
       return;
     }
 
-    const ok = await db.updateDoc(`tenants/${tenantId}/ipd_beds`, bedId, {
-      nursingNote: parsed.data.note,
-      lastRoundAt: new Date().toISOString(),
-    });
-    if (!ok) {
+    const existingBed = await db.getDoc<Record<string, unknown>>(
+      `tenants/${tenantId}/ipd_beds`,
+      bedId
+    );
+    if (!existingBed) {
       res.status(404).json({ error: 'Bed not found' });
       return;
     }
+    if (!assertDoctorOwnership(req, res, existingBed.doctorId ? String(existingBed.doctorId) : null)) {
+      return;
+    }
+
+    await db.updateDoc(`tenants/${tenantId}/ipd_beds`, bedId, {
+      nursingNote: parsed.data.note,
+      lastRoundAt: new Date().toISOString(),
+    });
 
     const bed = await db.getDoc(`tenants/${tenantId}/ipd_beds`, bedId);
     res.json({ bed });
@@ -178,6 +187,9 @@ ipdRouter.post(
     const bed = await db.getDoc<Record<string, unknown>>(`tenants/${tenantId}/ipd_beds`, bedId);
     if (!bed) {
       res.status(404).json({ error: 'Bed not found' });
+      return;
+    }
+    if (!assertDoctorOwnership(req, res, bed.doctorId ? String(bed.doctorId) : null)) {
       return;
     }
     if (!req.file) {

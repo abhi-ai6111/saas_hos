@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../../core/db/firebaseClient.js';
 import { DEFAULT_TENANT_ID } from '../../core/db/seedService.js';
-import { requireRoles } from '../../core/middleware/rbacGuard.js';
+import { assertTenantAccess, requireRoles } from '../../core/middleware/rbacGuard.js';
 import {
   optionalHfrFacilityIdSchema,
   optionalHprDoctorIdSchema,
@@ -189,28 +189,44 @@ tenantsRouter.post(
  */
 tenantsRouter.get('/:id', async (req, res) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const tenant = await db.getDoc('tenants', tenantId);
   if (!tenant) {
     res.status(404).json({ error: 'Tenant not found' });
     return;
   }
 
-  const rbacMatrix = await db.listCollection(`tenants/${tenantId}/rbac_roles`);
-  const auditLogs = await db.listCollection(`tenants/${tenantId}/audit_logs`);
-  const staff = await db.listCollection(`tenants/${tenantId}/staff`);
+  const role = req.auth?.role;
+  const canViewAdminGovernance =
+    role === 'HOSPITAL_ADMIN' || role === 'SAAS_SUPER_ADMIN' || role === 'SAAS_SUPPORT';
+
+  const rbacMatrix = canViewAdminGovernance
+    ? await db.listCollection(`tenants/${tenantId}/rbac_roles`)
+    : [];
+  const auditLogs = canViewAdminGovernance
+    ? await db.listCollection(`tenants/${tenantId}/audit_logs`)
+    : [];
+  const staff =
+    role === 'PATIENT' ? [] : await db.listCollection(`tenants/${tenantId}/staff`);
 
   res.json({
     tenant,
     rbacMatrix: rbacMatrix.sort((a, b) => String(a.id).localeCompare(String(b.id))),
     staff: staff.map(({ pinHash: _omit, ...safe }) => safe),
     auditLogs: auditLogs
-      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+      .sort((a, b) => {
+        const seqDiff = Number(b.sequence || 0) - Number(a.sequence || 0);
+        return seqDiff !== 0
+          ? seqDiff
+          : String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
+      })
       .slice(0, 25),
   });
 });
 
 const handleUpdateSettings = async (req: import('express').Request, res: import('express').Response) => {
   const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+  if (!assertTenantAccess(req, res, tenantId)) return;
   const parsed = updateSettingsSchema.safeParse(req.body);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0]?.message || 'Invalid settings payload';
@@ -257,6 +273,7 @@ tenantsRouter.patch(
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'SAAS_SUPPORT'),
   async (req, res) => {
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    if (!assertTenantAccess(req, res, tenantId)) return;
     const parsed = upgradePlanSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid plan upgrade payload' });
@@ -300,6 +317,7 @@ tenantsRouter.post(
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN'),
   async (req, res) => {
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    if (!assertTenantAccess(req, res, tenantId)) return;
     const parsed = customRoleSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid RBAC role payload', details: parsed.error.flatten() });
@@ -322,6 +340,7 @@ tenantsRouter.post(
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN'),
   async (req, res) => {
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    if (!assertTenantAccess(req, res, tenantId)) return;
     const parsed = createStaffSchema.safeParse(req.body);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0]?.message || 'Invalid staff payload';
@@ -358,6 +377,7 @@ tenantsRouter.patch(
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN'),
   async (req, res) => {
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    if (!assertTenantAccess(req, res, tenantId)) return;
     const staffId = req.params.staffId.replace(/[^a-zA-Z0-9_-]/g, '');
     const parsed = updateStaffSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -394,10 +414,16 @@ tenantsRouter.get(
   requireRoles('HOSPITAL_ADMIN', 'SAAS_SUPER_ADMIN', 'SAAS_SUPPORT'),
   async (req, res) => {
     const tenantId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_TENANT_ID;
+    if (!assertTenantAccess(req, res, tenantId)) return;
     const logs = await db.listCollection(`tenants/${tenantId}/audit_logs`);
     res.json({
       auditLogs: logs
-        .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+        .sort((a, b) => {
+          const seqDiff = Number(b.sequence || 0) - Number(a.sequence || 0);
+          return seqDiff !== 0
+            ? seqDiff
+            : String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
+        })
         .slice(0, 50),
     });
   }

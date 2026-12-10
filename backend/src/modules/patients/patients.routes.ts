@@ -240,17 +240,19 @@ patientsRouter.post(
       abhaBlindIndex,
       abhaAddress: parsed.data.abhaAddress,
       tenantIds: [tenantId],
+      consentedTenantIds: [tenantId],
       assignedDoctorId: req.auth?.doctorId || 'doc-rajesh',
       assignedDoctorName: req.auth?.doctorName || 'Attending Doctor',
       vitals: { bp: '—', temp: '—', spo2: '—', weight: '—' },
       consentOtpHash,
       otpVerified: false,
       consents: [
-        { id: 'c1', hospital: hospitalDisplayName, scope: 'Full Family Vault', active: true },
+        { id: `c-${tenantId}`, hospital: hospitalDisplayName, scope: 'Full Family Vault', active: true },
       ],
       timeline: [
         {
           id: `tl-${Date.now()}`,
+          tenantId,
           dateLabel: `Registered Today · ${hospitalDisplayName}`,
           hospital: hospitalDisplayName,
           title: `Patient UHID Registered (${uhid})`,
@@ -337,11 +339,11 @@ patientsRouter.post('/:uhid/request-otp', blockSaasSupportClinicalAccess, async 
     consentOtpIssuedAt: new Date().toISOString(),
   });
 
-  const phone = patient.phoneEncrypted ? decryptField(String(patient.phoneEncrypted)) : '+91 98765 43210';
+  const phone = patient.phoneEncrypted ? decryptField(String(patient.phoneEncrypted)) : '';
   const notif = await sendNotification({
     tenantId: req.auth?.tenantId || DEFAULT_TENANT_ID,
     channel: 'OTP_SMS',
-    recipientPhone: phone,
+    recipientPhone: phone || 'registered-mobile-unavailable',
     template: 'UHID_VAULT_CONSENT_OTP',
     message: `Your MedOS Doctor Access OTP for ${uhid} is ${formattedOtp}. Valid for 15 minutes.`,
     metadata: { uhid },
@@ -381,15 +383,48 @@ patientsRouter.post('/:uhid/verify-otp', blockSaasSupportClinicalAccess, async (
     return;
   }
 
+  const requestingTenantId = req.auth?.tenantId || DEFAULT_TENANT_ID;
+  const prevConsented = Array.isArray(patient.consentedTenantIds)
+    ? (patient.consentedTenantIds as string[])
+    : [];
+  const nextConsented = Array.from(new Set([...prevConsented, requestingTenantId]));
+
+  const tenantDoc = await db.getDoc<Record<string, unknown>>('tenants', requestingTenantId);
+  const hospitalName = String(tenantDoc?.hospitalName || requestingTenantId);
+  const prevConsents = Array.isArray(patient.consents)
+    ? (patient.consents as Array<{ id: string; hospital: string; scope: string; active: boolean }>)
+    : [];
+  const hasConsentRow = prevConsents.some(
+    (c) => c.id === `c-${requestingTenantId}` || c.hospital === hospitalName
+  );
+  const nextConsents = hasConsentRow
+    ? prevConsents.map((c) =>
+        c.id === `c-${requestingTenantId}` || c.hospital === hospitalName
+          ? { ...c, active: true }
+          : c
+      )
+    : [
+        ...prevConsents,
+        {
+          id: `c-${requestingTenantId}`,
+          hospital: hospitalName,
+          scope: 'Cross-Hospital Vault (OTP Verified)',
+          active: true,
+        },
+      ];
+
   await db.updateDoc('global_patients', uhid, {
     otpVerified: true,
     otpVerifiedAt: new Date().toISOString(),
+    consentedTenantIds: nextConsented,
+    consents: nextConsents,
   });
 
   const refreshed = await db.getDoc<Record<string, unknown>>('global_patients', uhid);
   res.json({
     verified: true,
     uhid,
+    unlockedTenantId: requestingTenantId,
     coldArchive: (refreshed?.coldArchive as unknown[]) || [],
     timeline: (refreshed?.timeline as unknown[]) || [],
   });

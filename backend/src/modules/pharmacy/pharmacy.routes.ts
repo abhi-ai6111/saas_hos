@@ -8,18 +8,31 @@ import { createBlindIndex } from '../../core/security/cryptoService.js';
 export const pharmacyRouter = Router();
 
 const FEFO_INVENTORY = [
+  { name: 'Tab. Dolo 650mg', batch: 'DL26-104', exp: '06/27', schedule: 'OTC', unitStripPrice: 32, unitTabPrice: 3.2, gstPct: 12 },
+  { name: 'Tab. Dolo 650mg', batch: 'DL26-210', exp: '02/28', schedule: 'OTC', unitStripPrice: 32, unitTabPrice: 3.2, gstPct: 12 },
+  { name: 'Tab. Telma 40mg', batch: 'TM26-088', exp: '07/27', schedule: 'Schedule H', unitStripPrice: 215, unitTabPrice: 21.5, gstPct: 12 },
+  { name: 'Tab. Telma 40mg', batch: 'TM26-192', exp: '05/28', schedule: 'Schedule H', unitStripPrice: 215, unitTabPrice: 21.5, gstPct: 12 },
   { name: 'Tab. Paracetamol 500mg (Dolo)', batch: 'PCM-204', exp: '03/28', schedule: 'OTC', unitStripPrice: 28, unitTabPrice: 2.8, gstPct: 12 },
+  { name: 'Tab. Paracetamol 500mg (Dolo)', batch: 'PCM-188', exp: '07/27', schedule: 'OTC', unitStripPrice: 28, unitTabPrice: 2.8, gstPct: 12 },
   { name: 'Tab. Azithral 500mg', batch: 'B26-091A', exp: '08/27', schedule: 'Schedule H', unitStripPrice: 235, unitTabPrice: 23.5, gstPct: 12 },
   { name: 'Tab. Pan 40mg', batch: 'P40-112', exp: '11/27', schedule: 'Schedule H', unitStripPrice: 254.46, unitTabPrice: 25.45, gstPct: 12 },
   { name: 'Inj. Ceftriaxone 1g', batch: 'CF25-882', exp: '01/27', schedule: 'Schedule H1', unitStripPrice: 145, unitTabPrice: 145, gstPct: 12 },
 ];
+
+function parseExpiryEndMs(exp: string): number {
+  const m = String(exp || '').trim().match(/^(\d{2})\/(\d{2,4})$/);
+  if (!m) return Number.MAX_SAFE_INTEGER;
+  const month = Number(m[1]);
+  const year = m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2]);
+  return new Date(year, month, 0, 23, 59, 59).getTime();
+}
 
 const addOrderSchema = z.object({
   orderType: z.enum(['OPD', 'IPD', 'WALKIN']).default('OPD'),
   uhid: z.string().default('WALK-IN'),
   phone: z.string().default(''),
   patientName: z.string().default('Walk-In Customer'),
-  name: z.string().min(2).default('Tab. Paracetamol 500mg (Dolo)'),
+  name: z.string().min(2).default('Tab. Dolo 650mg'),
   strips: z.number().int().min(0).default(1),
   looseTabs: z.number().int().min(0).default(0),
 });
@@ -31,7 +44,7 @@ const patchQtySchema = z.object({
 
 const checkoutSchema = z.object({
   mode: z.enum(['COLLECT_PAYMENT', 'PUSH_TO_IPD']),
-  uhid: z.string().default('MED-2026-00102'),
+  uhid: z.string().default(''),
   orderType: z.enum(['OPD', 'IPD', 'WALKIN', 'ALL']).default('OPD'),
 });
 
@@ -48,7 +61,9 @@ pharmacyRouter.get(
     const typeFilter = String(req.query.type || 'ALL').toUpperCase();
     const q = String(req.query.q || '').trim();
 
-    let items = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`);
+    let items = (
+      await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`)
+    ).filter((item) => !item.dispensed);
 
     if (typeFilter === 'OPD' || typeFilter === 'IPD' || typeFilter === 'WALKIN') {
       items = items.filter((item) => String(item.orderType || 'OPD').toUpperCase() === typeFilter);
@@ -76,6 +91,21 @@ pharmacyRouter.get(
     const sgst = Math.round(subtotal * 0.06 * 100) / 100;
     const grandTotal = Math.round((subtotal + cgst + sgst) * 100) / 100;
 
+    const nowMs = Date.now();
+    const nearExpiryAlerts = items
+      .map((item) => {
+        const expMs = parseExpiryEndMs(String(item.exp || ''));
+        const daysLeft = Math.ceil((expMs - nowMs) / (1000 * 60 * 60 * 24));
+        return {
+          name: String(item.name || ''),
+          batch: String(item.batch || ''),
+          exp: String(item.exp || ''),
+          daysLeft,
+        };
+      })
+      .filter((a) => a.daysLeft <= 60 && a.daysLeft >= -30)
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+
     res.json({
       items,
       totals: {
@@ -84,7 +114,7 @@ pharmacyRouter.get(
         sgst,
         grandTotal,
       },
-      nearExpiryAlerts: [],
+      nearExpiryAlerts,
     });
   }
 );
@@ -105,9 +135,10 @@ pharmacyRouter.post(
       return;
     }
 
-    const catalogMatch =
-      FEFO_INVENTORY.find((f) => f.name.toLowerCase().includes(parsed.data.name.toLowerCase())) ||
-      FEFO_INVENTORY[0];
+    const matchingBatches = FEFO_INVENTORY.filter((f) =>
+      f.name.toLowerCase().includes(parsed.data.name.toLowerCase())
+    ).sort((a, b) => parseExpiryEndMs(a.exp) - parseExpiryEndMs(b.exp));
+    const catalogMatch = matchingBatches[0] || FEFO_INVENTORY[0];
 
     const id = `rx-pos-${Date.now()}`;
     const order = {
@@ -190,11 +221,25 @@ pharmacyRouter.post(
       return;
     }
 
-    let items = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`);
+    let items = (
+      await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`)
+    ).filter((i) => !i.dispensed);
     if (parsed.data.orderType !== 'ALL') {
       items = items.filter(
         (i) => String(i.orderType || 'OPD').toUpperCase() === parsed.data.orderType
       );
+    }
+    if (parsed.data.uhid && parsed.data.uhid !== 'WALKIN' && parsed.data.uhid !== 'WALK-IN') {
+      const byUhid = items.filter((i) => String(i.uhid || '') === parsed.data.uhid);
+      if (byUhid.length > 0) items = byUhid;
+    }
+
+    // Mark dispensed
+    for (const item of items) {
+      await db.updateDoc(`tenants/${tenantId}/pharmacy_orders`, String(item.id), {
+        dispensed: true,
+        dispensedAt: new Date().toISOString(),
+      });
     }
 
     const subtotal = items.reduce(
@@ -276,6 +321,28 @@ pharmacyRouter.post(
       createdAt: new Date().toISOString(),
     });
 
+    // Append pharmacy bill to Global Patient UHID timeline for Patient Mobile & Cross-Hospital Vault
+    if (parsed.data.uhid && parsed.data.uhid !== 'WALKIN' && parsed.data.uhid !== 'WALK-IN') {
+      const patient = await db.getDoc<Record<string, unknown>>('global_patients', parsed.data.uhid);
+      if (patient) {
+        const tenant = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
+        const facilityName = String(tenant?.hospitalName || 'MedOS Pharmacy');
+        const medSummary = items
+          .map((i) => `${String(i.name)} (${Number(i.strips || 0)}S + ${Number(i.looseTabs || 0)}T)`)
+          .join(', ');
+        const timeline = Array.isArray(patient.timeline) ? [...(patient.timeline as unknown[])] : [];
+        timeline.unshift({
+          id: `tl-phm-${Date.now()}`,
+          tenantId,
+          dateLabel: `Today · ${facilityName}`,
+          hospital: facilityName,
+          title: `Pharmacy Bill (${invoiceId}): ${medSummary || 'Medicines'} — ₹${grandTotal.toFixed(2)}`,
+          category: 'Pharmacy',
+        });
+        await db.updateDoc('global_patients', parsed.data.uhid, { timeline });
+      }
+    }
+
     res.json({
       mode: 'COLLECT_PAYMENT',
       invoiceId,
@@ -301,11 +368,17 @@ pharmacyRouter.post(
       return;
     }
 
-    let items = await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`);
+    let items = (
+      await db.listCollection<Record<string, unknown>>(`tenants/${tenantId}/pharmacy_orders`)
+    ).filter((i) => !i.dispensed);
     if (parsed.data.orderType !== 'ALL') {
       items = items.filter(
         (i) => String(i.orderType || 'OPD').toUpperCase() === parsed.data.orderType
       );
+    }
+    if (parsed.data.uhid && parsed.data.uhid !== 'WALKIN' && parsed.data.uhid !== 'WALK-IN') {
+      const byUhid = items.filter((i) => String(i.uhid || '') === parsed.data.uhid);
+      if (byUhid.length > 0) items = byUhid;
     }
 
     // Verify FEFO batch stock before dispensing
@@ -409,6 +482,28 @@ pharmacyRouter.post(
       itemCount: items.length,
       createdAt: new Date().toISOString(),
     });
+
+    // Append pharmacy bill to Global Patient UHID timeline for Patient Mobile & Cross-Hospital Vault
+    if (parsed.data.uhid && parsed.data.uhid !== 'WALKIN' && parsed.data.uhid !== 'WALK-IN') {
+      const patient = await db.getDoc<Record<string, unknown>>('global_patients', parsed.data.uhid);
+      if (patient) {
+        const tenant = await db.getDoc<Record<string, unknown>>('tenants', tenantId);
+        const facilityName = String(tenant?.hospitalName || 'MedOS Pharmacy');
+        const medSummary = items
+          .map((i) => `${String(i.name)} (${Number(i.strips || 0)}S + ${Number(i.looseTabs || 0)}T)`)
+          .join(', ');
+        const timeline = Array.isArray(patient.timeline) ? [...(patient.timeline as unknown[])] : [];
+        timeline.unshift({
+          id: `tl-phm-${Date.now()}`,
+          tenantId,
+          dateLabel: `Today · ${facilityName}`,
+          hospital: facilityName,
+          title: `Pharmacy Bill (${invoiceId}): ${medSummary || 'Medicines'} — ₹${grandTotal.toFixed(2)}`,
+          category: 'Pharmacy',
+        });
+        await db.updateDoc('global_patients', parsed.data.uhid, { timeline });
+      }
+    }
 
     res.json({
       mode: 'COLLECT_PAYMENT',
